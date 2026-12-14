@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 10.3.0</title>
+<title>Cape Nav 10.3.1</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -576,6 +576,32 @@ html:not([data-ink]) #mapScale{padding:6px 9px;border-radius:9px;background:#071
 #app.fishing #mapwrap #oceanBadge{bottom:var(--pad);left:var(--pad);transform:none}
 #app #mapwrap:has(#menu.open) .hud,#app #mapwrap:has(#menu.open) #layers,#app #mapwrap:has(#menu.open) #mapScale,#app #mapwrap:has(#menu.open) #oceanBadge,#app #mapwrap:has(#menu.open) #oQuick,#app #mapwrap:has(#menu.open) #northArrow{visibility:hidden}
 
+</style><style>
+.hazardGlyph{display:inline-block;width:21px;height:21px;vertical-align:middle;filter:drop-shadow(0 1px 1px #00112280)}
+.userHazard{display:grid;place-items:center}
+
+.hazardPin{position:absolute;width:32px;height:46px;bottom:50%;left:3px;display:flex;justify-content:center;transform-origin:50% 100%;transform:rotate(var(--counter,0deg));color:#fff}
+.hazardPin:after{content:'';position:absolute;bottom:0;left:15px;height:18px;width:2px;background:white;box-shadow:0 0 2px black}
+.hazardPin:before{content:'';position:absolute;bottom:-3px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 3px #001}
+.userHazard .hazardGlyph{width:29px;height:29px;position:relative;z-index:1}
+#app.planning .userHazard *{pointer-events:none!important}
+.markLocation{font-size:13px;line-height:1.4;color:var(--soft);margin:4px 0 10px}
+#marknote{margin:0 0 12px;width:100%}
+.quickMarks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#panelbody .quickMarks .tile{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:70px;gap:6px;padding:9px 1px}
+#panelbody .quickMarks span{margin:0;line-height:1;font-size:22px;height:26px;display:grid;place-items:center}
+.quickMarks .hazardGlyph{width:26px;height:26px}
+#panelbody .quickMarks strong{font-size:13px;line-height:1.2}
+.quickMarks [data-kind=Rock]{border-color:#cf9e2b;color:#ffda69}
+.quickMarks [data-kind=Danger]{border-color:#ee5e66;color:#ff969c}
+@media(max-height:510px){
+ #app #menu:has(.quickMarks){width:min(680px,96%);padding:9px 14px}
+ #menu:has(.quickMarks) h2{margin:0;float:left;width:106px;font-size:16px}
+ .markLocation{line-height:36px;margin:0;height:40px;font-size:12px}
+ #marknote{height:36px;min-height:0;margin-bottom:6px}
+ #panelbody .quickMarks .tile{min-height:41px;flex-direction:row;gap:9px;padding:5px}
+ .quickMarks{gap:5px}
+}
 </style></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
@@ -592,7 +618,7 @@ html:not([data-ink]) #mapScale{padding:6px 9px;border-radius:9px;background:#071
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.3.0</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.3.1</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
   <div id="map"></div><button id="oQuick" type="button" hidden><span>Show</span>ocean</button><button id="northArrow" hidden aria-label="Return to North up"><b>↑</b>N</button>
 <div id="pickSurface"><div id="pickBox"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i><output id="pickSize"></output></div></div>
@@ -662,8 +688,17 @@ function toast(t,undo){
  toastTimer=setTimeout(()=>{e.style.display='none';e.replaceChildren()},undo?5000:2400);
 }
 
-const markIcons={Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',Waypoint:'📍',MOB:'🆘'};
-function markerIcon(kind){if(['Snoek','Hotnots','Hottentots'].includes(kind))return L.divIcon({html:'<span class="fishPin"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M5 12C9 5 16 5 22 12C16 19 9 19 5 12ZM5 12L1 8V16ZM16 8Q13 12 16 16M18 11.8v.4"/></svg></span>',className:'',iconSize:[30,30],iconAnchor:[15,15]});return L.divIcon({html:`<span class="marker-icon">${markIcons[kind]||'📍'}</span>`,className:'',iconSize:[30,30],iconAnchor:[15,15]})}
+const markIcons={Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',Waypoint:'📍',Rock:'🪨',Danger:'⚠️',MOB:'🆘'};
+const hazardArt={
+ Rock:'<circle cx="16" cy="16" r="14" fill="#ffce42" stroke="#151d26" stroke-width="2"/><path fill="#19212b" d="M5 20l5-9 3 2 4-6 5 8 2-1 3 6z"/><path d="M7 23q2-2 4 0t5 0 5 0 4 0" fill="none" stroke="#19212b" stroke-width="2" stroke-linecap="round"/>',
+ Danger:'<path d="M13.5 4Q16 0 18.5 4L30 25Q32 29 27 29H5Q0 29 2 25Z" fill="#ec303d" stroke="#fff" stroke-width="2"/><path d="M16 10v8" stroke="white" stroke-width="3.5" stroke-linecap="round"/><circle cx="16" cy="23" r="1.9" fill="white"/>'
+};
+function markSymbol(kind){
+ return Object.hasOwn(hazardArt,kind)?'<svg class="hazardGlyph" viewBox="0 0 32 32" aria-hidden="true">'+hazardArt[kind]+'</svg>':markIcons[kind]||'📍';
+}
+function markerIcon(kind){
+ if(Object.hasOwn(hazardArt,kind))return L.divIcon({html:'<span class="hazardPin">'+markSymbol(kind)+'</span>',className:'userHazard',iconSize:[38,38],iconAnchor:[19,19]});
+ if(['Snoek','Hotnots','Hottentots'].includes(kind))return L.divIcon({html:'<span class="fishPin"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M5 12C9 5 16 5 22 12C16 19 9 19 5 12ZM5 12L1 8V16ZM16 8Q13 12 16 16M18 11.8v.4"/></svg></span>',className:'',iconSize:[30,30],iconAnchor:[15,15]});return L.divIcon({html:`<span class="marker-icon">${markIcons[kind]||'📍'}</span>`,className:'',iconSize:[30,30],iconAnchor:[15,15]})}
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let markLayer=null;
 const pins=new Map();
@@ -697,7 +732,7 @@ function displayPosition(){
 function markInfo(m){
  const when=new Date(m.time),valid=m.time&&Number.isFinite(when.getTime());
  const dt=valid?when.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Date unavailable';
- return `<strong>${markIcons[m.kind]||'📍'} ${escapeHtml(markName(m))}</strong><small>${coordsText(m.lat,m.lng)}</small><small>${dt}</small>`;
+ return `<strong>${markSymbol(m.kind)} ${escapeHtml(markName(m))}</strong><small>${coordsText(m.lat,m.lng)}</small><small>${dt}</small>`;
 }
 function replaceMarks(next){
  try{localStorage.setItem('wcp_marks',JSON.stringify(next))}
@@ -754,7 +789,7 @@ function renderMapMarkers(){
  markLayer.clearLayers();pins.clear();
  store.marks.forEach(m=>{
   const pin=L.marker([m.lat,m.lng],{icon:markerIcon(m.kind),title:markName(m)}).addTo(markLayer);
-  pin.bindPopup(()=>markPopup(m),{className:'markPopup',autoPanPadding:[18,18],offset:[0,-11]});
+  pin.bindPopup(()=>markPopup(m),{className:'markPopup',autoPanPadding:[18,18],offset:[0,Object.hasOwn(hazardArt,m.kind)?-44:-11]});
   pins.set(m,pin);
  });
 }
@@ -908,7 +943,17 @@ function startMeasurement(){
  button.hidden=false;
  toast('Tap chart to place A, then B');
 }
-function markerMenu(ll){showPanel('Add marker',`<p>Position: ${coordsText(ll.lat,ll.lng)}</p><div class="grid">${['Waypoint','Snoek','Crayfish','Galjoen','Harders','Hotnots','MOB'].map(k=>`<button class="tile" data-kind="${k}"><strong>${({Waypoint:'📍',Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',MOB:'🆘'})[k]} ${k}</strong><span>Save at selected position</span></button>`).join('')}</div><label>Optional note</label><input id="marknote" placeholder="Bait, depth, conditions...">`);$('#panelbody').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{addMarker(ll,b.dataset.kind,$('#marknote').value);closePanel()})}
+function markerMenu(ll,source='Selected point'){
+ const order=['Waypoint','Rock','Danger','Snoek','Crayfish','Galjoen','Harders','Hotnots','MOB'];
+ showPanel('Add mark',`<div class="markLocation">${source} · ${coordsText(ll.lat,ll.lng)}</div>
+ <input id="marknote" aria-label="Optional note" placeholder="Optional note before saving">
+ <div class="quickMarks">${order.map(k=>' <button type="button" class="tile" data-kind="'+k+'"><span>'+markSymbol(k)+'</span><strong>'+k+'</strong></button>').join('')}</div>`);
+ $('#panelbody').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
+  const kind=b.dataset.kind;
+  addMarker(ll,kind,$('#marknote').value.trim());closePanel();
+  if(!map.hasLayer(markLayer))toast('Marks layer hidden · enable it in Chart');
+ });
+}
 function usingInk(){
  return store.palette!=='Original'&&localStorage.getItem('wcp_dark_chart')!=='off';
 }
@@ -943,7 +988,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Setup · 10.3.0',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
+function settings(){showPanel('Setup · 10.3.1',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -1790,7 +1835,7 @@ map.on('zoomend',()=>{
  const goal=zoomTarget;zoomTarget=null;
  if(goal!==map.getZoom())requestAnimationFrame(()=>map.setZoom(goal));
 });
-$('#zoomIn').onclick=()=>buttonZoom(1);$('#zoomOut').onclick=()=>buttonZoom(-1);$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#chartLayers').onclick=()=>document.querySelector('[data-page=chart]').click();$('#mark').onclick=()=>{if(store.gps)markerMenu(L.latLng(store.gps));else markerMenu(map.getCenter())};$('#layers').onclick=()=>fishing(!$('#app').classList.contains('fishing'));
+$('#zoomIn').onclick=()=>buttonZoom(1);$('#zoomOut').onclick=()=>buttonZoom(-1);$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#chartLayers').onclick=()=>document.querySelector('[data-page=chart]').click();$('#mark').onclick=()=>{if(store.gps&&positionStamp&&Date.now()-positionStamp<15000)markerMenu(L.latLng(store.gps),'GPS position');else markerMenu(map.getCenter(),'Chart centre · no live GPS')};$('#layers').onclick=()=>fishing(!$('#app').classList.contains('fishing'));
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanel);
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');({chart:charts,waypoints:renderMarks,routes,ocean:()=>ocean.menu(),tools,settings})[b.dataset.page]()});
 
@@ -3669,11 +3714,11 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='10.3.0')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.3.0 ready offline');
+  if(e.data.version!=='10.3.1')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.3.1 ready offline');
  });
  sw.addEventListener('controllerchange',check);
- sw.register('./sw.js?cape-nav=1030',{updateViaCache:'none'}).then(check).catch(()=>{});
+ sw.register('./sw.js?cape-nav=1031',{updateViaCache:'none'}).then(check).catch(()=>{});
 });
 </script>
 </body></html>

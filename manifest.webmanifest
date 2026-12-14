@@ -1,7 +1,7 @@
 {
   "name": "Cape Nav",
   "short_name": "Cape Nav",
-  "start_url": "./",
+  "start_url": "./index.html?cape-nav=979",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#030b20",
@@ -27,5 +27,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./cape-nav"
 }

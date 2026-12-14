@@ -1,1 +1,46 @@
-const CACHE='westcoast-plotter-v9-7-7';const CORE=["./icon-192.png","./icon-512.png","./icon-maskable.png","./","./chart-worker.js","./index.html","./leaflet.css","./leaflet.js","./manifest.webmanifest","./sqlite-api.js","./sqlite-constants.js","./VFS.js","./wa-sqlite.js","./wa-sqlite.wasm"];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('westcoast-plotter-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(['marine-api.open-meteo.com','gibs.earthdata.nasa.gov'].includes(new URL(e.request.url).hostname)||e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(r=>{if(r&&r.ok){let copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(()=>caches.match('./index.html'))))});
+const VERSION='9.7.9';
+const scope=self.registration.scope;
+const prefix='cape-nav:'+scope+':';
+const CACHE=prefix+VERSION;
+const CORE=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','chart-worker.js','leaflet.css','leaflet.js','sqlite-api.js','sqlite-constants.js','VFS.js','wa-sqlite.js','wa-sqlite.wasm'];
+const absolute=file=>new URL(file,scope).href;
+const assets=new Set(CORE.map(absolute));
+const index=absolute('index.html');
+
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ // Leave the previous release active if the host is still publishing files.
+ const cache=await caches.open(CACHE);
+ await cache.addAll(CORE.map(file=>new Request(absolute(file),{cache:'reload'})));
+ const html=await (await cache.match(index)).text();
+ const manifest=await (await cache.match(absolute('manifest.webmanifest'))).json();
+ if(!html.includes('<title>Cape Nav '+VERSION+'</title>')||manifest.short_name!=='Cape Nav'||manifest.start_url!=='./index.html?cape-nav=979'){
+   await caches.delete(CACHE);
+   throw Error('Cape Nav release incomplete');
+ }
+ await self.skipWaiting();
+})()));
+
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await self.clients.claim();
+ for(const key of await caches.keys()){
+   if(key!==CACHE&&(key.startsWith(prefix)||/^westcoast-plotter-v[0-9-]+$/.test(key)))await caches.delete(key);
+ }
+})()));
+
+self.addEventListener('message',event=>{
+ if(event.data==='cape-nav-version')event.source?.postMessage({type:'cape-nav-version',version:VERSION});
+});
+
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET')return;
+ const url=new URL(req.url);
+ url.search='';url.hash='';
+ // Home screen, QR codes and direct links use one validated offline page.
+ const key=url.href===scope?index:url.href;
+ if(!assets.has(key))return;
+ event.respondWith((async()=>{
+   const cache=await caches.open(CACHE);
+   return (await cache.match(key))||fetch(req,{cache:'reload'});
+ })());
+});

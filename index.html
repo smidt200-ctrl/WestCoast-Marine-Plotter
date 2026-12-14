@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.6.0</title>
+<title>WestCoast Plotter 9.6.1</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -102,6 +102,11 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
 .flowDot::after{content:'';position:absolute;left:-2px;top:-2px;width:4px;height:4px;background:#007b97;border-radius:50%;animation:flowPulse var(--pulse) linear infinite}
 @keyframes flowPulse{from{transform:translateY(8px)}to{transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){.flowDot{display:none}}
+
+#oQuick{background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--txt);font:700 11px/1.25 system-ui;min-width:55px;min-height:46px;padding:3px 5px}
+#oQuick[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#oQuick span{display:block}
+@media(max-width:360px){.bottom .navbtn{min-width:0;flex:1;padding:2px}}
 </style>
 </head>
 <body>
@@ -139,7 +144,7 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
   <section class="panel" id="menu"><button class="close" data-close>✕</button><h2 id="paneltitle">Plotter menu</h2><div id="panelbody"></div></section>
  </main>
  <nav class="bottom">
-  <button class="navbtn active" data-page="chart"><b>⌖</b>CHART</button><button class="navbtn" data-page="waypoints"><b>⚑</b>MARKS</button><button class="navbtn" data-page="routes"><b>⌁</b>ROUTES</button><button class="navbtn" data-page="tools"><b>▦</b>TOOLS</button><button class="navbtn" data-page="settings"><b>⚙</b>SETUP</button>
+  <button class="navbtn active" data-page="chart"><b>⌖</b>CHART</button><button class="navbtn" data-page="waypoints"><b>⚑</b>MARKS</button><button class="navbtn" data-page="routes"><b>⌁</b>ROUTES</button><button id="oQuick" type="button" hidden><span>Show</span>ocean</button><button class="navbtn" data-page="tools"><b>▦</b>TOOLS</button><button class="navbtn" data-page="settings"><b>⚙</b>SETUP</button>
  </nav>
 </div>
 <input type="file" id="file" accept=".mbtiles,application/octet-stream">
@@ -317,7 +322,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([,p])=>!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.6.0',`
+function settings(){showPanel('Plotter setup · 9.6.1',`
 <button class="tile wide" id="chartOcean"><strong>≋ Ocean conditions</strong><span>Temperature heatmap · Currents · Offline forecast</span></button><section id="lighting">
  <div id="inkOptions">
   <label><input id="inkToggle" type="checkbox">Black chart · theme colours</label>
@@ -602,7 +607,8 @@ const ocean=(()=>{
  const fmt=t=>new Date(t*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
  const current=()=>data?Math.max(0,Math.floor((now()-data.time[0])/hour)):0;
  const expired=()=>!data||current()>=data.time.length;
- const enabled=()=>!expired()&&(cfg.heat||cfg.flow);
+ const quick=$('#oQuick');
+ const enabled=()=>!cfg.hidden&&!expired()&&(cfg.heat||cfg.flow);
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const colours=[[116,86,235],[35,141,254],[24,201,203],[76,212,128],[241,218,75],[255,136,60],[243,66,80]];
  const ramp=Array.from({length:301},(_,i)=>{
@@ -659,7 +665,7 @@ const ocean=(()=>{
    if(d.time[47]+hour<=now())throw Error('Forecast expired. Check device time.');
    d.saved=now();
    localStorage.setItem(key,JSON.stringify(d));
-   data=d;follow=true;idx=current();if(!cfg.heat&&!cfg.flow)cfg.heat=true;
+   data=d;cfg.hidden=false;follow=true;idx=current();if(!cfg.heat&&!cfg.flow)cfg.heat=true;
    message='Saved 48 hours on this device.';save();draw();
   }catch(e){message=(e.name==='QuotaExceededError'?'Insufficient device storage.':e.name==='AbortError'?'Request timed out.':e.message==='Failed to fetch'?'Could not reach Open-Meteo. Check your connection.':e.message)+(data?' Previous forecast kept.':'')}
   finally{clearTimeout(timer);busy=false;if($('#oceanMenu')&&$('#menu').classList.contains('open'))menu();else toast(data?.saved===d.saved&&d.saved?'Ocean forecast saved':'Ocean download failed')}
@@ -683,7 +689,22 @@ const ocean=(()=>{
  }
  function probe(ll){return sample((ll.lng-data.west)/data.dx,(ll.lat-data.south)/data.dy)}
  const speed=v=>convertSpeed(v).toFixed(1)+' '+currentSpeedUnit();
+ function visibilityControls(){
+  const active=enabled(),label=active?'Hide':'Show';
+  quick.hidden=expired();
+  quick.querySelector('span').textContent=label;
+  quick.setAttribute('aria-pressed',String(active));
+  if($('#oVisibility'))$('#oVisibility').textContent=label+' ocean layers';
+ }
+ function toggleOcean(){
+  if(expired()){menu();return}
+  cfg.hidden=enabled();
+  if(!cfg.hidden&&!cfg.heat&&!cfg.flow){cfg.heat=true;cfg.flow=true}
+  save();draw();closePanel();
+ }
+ quick.onclick=toggleOcean;
  function draw(){
+  visibilityControls();
   if(popup){map.closePopup(popup);popup=null}
   dots.replaceChildren();canvas.style.display='none';badge.hidden=true;
   if(!enabled())return;
@@ -749,6 +770,7 @@ const ocean=(()=>{
   if(ok&&(follow||idx<current()))idx=current();
   const choice=(k,label)=>'<label><input type="checkbox" id="o'+k+'" '+(cfg[k]?'checked':'')+'>'+label+'</label>';
   showPanel('Ocean conditions',`<div id="oceanMenu">
+   ${ok?'<button class="primary wide" id="oVisibility"></button>':''}
    <div class="tile">
     <strong>${data?(ok?'Saved '+fmt(data.saved):'Forecast expired'):'No saved forecast'}</strong>
     ${ok?'<p>Saved grid · '+Math.round(111*data.dx*Math.cos(bounds(data).getCenter().lat*Math.PI/180))+' × '+Math.round(111*data.dy)+' km · through '+fmt(data.time[47])+'</p>':''}
@@ -768,14 +790,14 @@ const ocean=(()=>{
    <p>Model grid ≈8 km. Coastal coverage is approximate and may extend over land. Do not use for navigation. Times are local.</p>
    <p>Derived from <a target="_blank" rel="noopener" href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Generated using E.U. Copernicus Marine Service Information · Météo-France <a target="_blank" rel="noopener" href="https://doi.org/10.48670/moi-00017">currents</a> and <a target="_blank" rel="noopener" href="https://doi.org/10.48670/moi-00016">temperature</a>.</p>
   </div>`);
-  $('#menu').scrollTop=0;status();
+  $('#menu').scrollTop=0;status();visibilityControls();if(ok)$('#oVisibility').onclick=toggleOcean;
   $('#oDownload').onclick=download;$('#oDone').onclick=closePanel;
   function sync(){
    $('#omotion').disabled=$('#ospeed').disabled=!cfg.flow;$('#oAlpha').disabled=!cfg.heat;
    $('#oOpacity').textContent=cfg.alpha+'%';
   }
   sync();
-  for(const k of ['heat','flow','speed','motion'])$('#o'+k).onchange=e=>{cfg[k]=e.target.checked;save();sync();draw()};
+  for(const k of ['heat','flow','speed','motion'])$('#o'+k).onchange=e=>{cfg[k]=e.target.checked;if(cfg[k]&&(k==="heat"||k==="flow"))cfg.hidden=false;save();sync();draw()};
   let alphaFrame;$('#oAlpha').oninput=e=>{cfg.alpha=+e.target.value;sync();if(!alphaFrame)alphaFrame=requestAnimationFrame(()=>{alphaFrame=null;draw()})};
   $('#oAlpha').onchange=save;
   if(ok){
@@ -798,7 +820,7 @@ const ocean=(()=>{
  map.on('moveend resize',()=>{draw();status()});
  function tick(){
   if(!data)return;
-  if((expired()&&!badge.hidden)||(!expired()&&idx<current())){draw();if($('#oceanMenu')&&$('#menu').classList.contains('open'))menu()}
+  if((expired()&&!quick.hidden)||(enabled()&&idx<current())){draw();if($('#oceanMenu')&&$('#menu').classList.contains('open'))menu()}
  }
  document.addEventListener('visibilitychange',tick);
  setInterval(tick,30000);

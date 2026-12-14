@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 10.2.1</title>
+<title>Cape Nav 10.2.2</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -81,11 +81,7 @@ html[data-night] .primary,html[data-night] .popupbtn{background:var(--panel2);co
 
 /* Filter individual raster images. Leaflet's tile pane itself has zero layout size. */
 html[data-ink] .leaflet-tile-pane{filter:none}
-html[data-ink] .leaflet-tile-pane :is(img.leaflet-tile,img.chartRaster){filter:url(#chartInk)}
-.chartRaster,.rockColour{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.rockColour{display:none;fill:var(--rock-colour);stroke:none}
-html[data-ink] .rockColour{display:block}
-#rockSample i{display:inline-block;width:11px;height:11px;background:var(--rock-colour);border-radius:50%;margin-right:6px}
+html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
 #inkOptions{margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:6px}
 #inkOptions label{display:flex;align-items:center;gap:10px;min-height:42px}
 #inkOptions input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
@@ -367,7 +363,7 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">CAPE NAV <small style="font-size:11px;letter-spacing:.08em">v10.2.1</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">CAPE NAV <small style="font-size:11px;letter-spacing:.08em">v10.2.2</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
   <div id="map"></div><button id="oQuick" type="button" hidden><span>Show</span>ocean</button><button id="northArrow" hidden aria-label="Return to North up"><b>↑</b>N</button>
 <div id="pickSurface"><div id="pickBox"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i><output id="pickSize"></output></div></div>
@@ -687,93 +683,9 @@ function chartLevel(){
  const n=Number(localStorage.getItem(brightnessKey()));
  return n>=20&&n<=100?n:usingInk()?85:100;
 }
-const rockColours={
- 'Ember Red':'#ffe319','Red Night':'#ffe319',
- 'Midnight Blue':'#ffb347','Dark Blue':'#ffb347','Classic Marine':'#ffb347',
- 'Deep Teal':'#ff9275','Sharp Green':'#ff8270','Calm Sea':'#ff9275','Eco Marine':'#ff8270',
- 'Low Amber':'#54f3ff','Amber':'#54f3ff'
-};
-// Match the existing raster glyph, never manufacture a symbol from a chart position.
-// Source pixels on adjoining tiles share one coordinate space at each zoom.
-function rockPixels(layer){
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
- const tiles=new Map(),cache=new Map();
- const pattern=['x.x.x.x','.x...x.','x.x.x.x','.......','x.x.x.x','.x...x.','x.x.x.x'];
- const offsets=[];
- pattern.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='x')offsets.push([x,y])}));
- function scan(img,key){
-  if(cache.has(key))return cache.get(key);
-  const size=img.naturalWidth;
-  if(!ctx||size!==256||img.naturalHeight!==size)return null;
-  if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
-  ctx.clearRect(0,0,size,size);
-  ctx.drawImage(img,0,0);
-  const bytes=ctx.getImageData(0,0,size,size).data;
-  const red=new Set();
-  for(let i=0;i<bytes.length;i+=4){
-   if(bytes[i]>=205&&bytes[i+1]<20&&bytes[i+2]<20&&bytes[i+3]===255)red.add(i>>2);
-   if(red.size>5000)return null;
-  }
-  cache.set(key,red);
-  if(cache.size>320)cache.delete(cache.keys().next().value);
-  return red;
- }
- const id=(x,y,z)=>z+'/'+x+'/'+y;
- function draw(t){
-  const points=new Set(),n=2**t.z;
-  const neighbour=(dx,dy)=>tiles.get(id((t.x+dx+n)%n,t.y+dy,t.z));
-  const area=[neighbour(-1,-1),neighbour(0,-1),neighbour(1,-1),neighbour(-1,0),t,neighbour(1,0),neighbour(-1,1),neighbour(0,1),neighbour(1,1)];
-  function red(x,y){
-   return area[4+(x>>8)+3*(y>>8)]?.red.has((x&255)+((y&255)<<8));
-  }
-  for(const dy of [-1,0])for(const dx of [-1,0]){
-   const source=area[4+dx+dy*3];if(!source)continue;
-   for(const p of source.red){
-    const x=(p&255)+256*dx,y=(p>>8)+256*dy;
-    if(x< -6||y< -6||!red(x+6,y)||!red(x,y+6)||!red(x+6,y+6)||red(x+3,y+3))continue;
-    if(!offsets.every(([u,v])=>red(x+u,y+v)))continue;
-    for(const [u,v] of offsets){
-     const a=x+u,b=y+v;
-     if(a>=0&&a<256&&b>=0&&b<256)points.add(a+b*256);
-    }
-   }
-  }
-  if(!points.size)return;
-  const ns='http://www.w3.org/2000/svg';
-  if(!t.path){
-   const svg=document.createElementNS(ns,'svg');
-   svg.setAttribute('viewBox','0 0 256 256');svg.setAttribute('class','rockColour');
-   svg.setAttribute('aria-hidden','true');
-   t.path=document.createElementNS(ns,'path');svg.append(t.path);t.el.append(svg);
-  }
-  // A neighbour may already have scrolled away. Keep any verified edge pixels.
-  for(const p of points)t.hits.add(p);
-  t.path.setAttribute('d',Array.from(t.hits,p=>'M'+(p&255)+' '+(p>>8)+'h1v1h-1z').join(''));
- }
- layer.on('tileunload',e=>{
-  const key=e.tile.rockKey;
-  if(tiles.get(key)?.el===e.tile)tiles.delete(key);
- });
- layer.on('remove',()=>{tiles.clear();cache.clear()});
- return (el,img,x,y,z)=>{
-  const key=id(x,y,z),red=scan(img,key);
-  if(!red?.size)return;
-  const tile={el,red,x,y,z,hits:new Set()};
-  el.rockKey=key;tiles.set(key,tile);draw(tile);
-  for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
-   if(!dx&&!dy)continue;
-   const other=tiles.get(id((x+dx+2**z)%2**z,y+dy,z));
-   if(other)draw(other);
-  }
- };
-}
-
 function lightChart(){
  const p=palettes[store.palette], level=chartLevel();
  const ink=usingInk();
- const rockColour=rockColours[store.palette]||'#ffe31a';
- document.documentElement.style.setProperty('--rock-colour',rockColour);
- if($('#rockSample'))$('#rockSample').hidden=!ink;
  if(ink){
   const rgb=p.accent.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255*level/100);
   $('#inkColour').setAttribute('values',[
@@ -797,7 +709,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Setup · 10.2.1',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
+function settings(){showPanel('Setup · 10.2.2',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -945,7 +857,7 @@ const capture=(()=>{
     img.src=uri;dest.replaceWith(img);
    }else{
     dest.src=uri;dest.removeAttribute('crossorigin');dest.removeAttribute('srcset');
-    if(src.matches('.leaflet-tile,.chartRaster'))visible++;
+    if(src.classList.contains('leaflet-tile'))visible++;
    }
   }
   if(map.hasLayer(fallback)){
@@ -1056,8 +968,7 @@ function charts(){
  <h3>Chart appearance</h3><section id="lighting">
  <div id="inkOptions">
   <button type="button" id="originalChart">Restore original map colours</button>
-  <small id="rockSample"><i></i>Rock symbol colour · matched chart symbols only</small>
-  <small>Some symbols may not match. Check original colours for full chart detail.</small>
+  <small>Choose any theme for a black chart. Original colours restore colour-coded chart symbols.</small>
  </div>
  <label id="lightLabel" for="chartLight">Chart brightness</label><output id="lightValue" for="chartLight"></output>
  <input type="range" min="20" max="100" step="1" id="chartLight">
@@ -1810,10 +1721,8 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
    document.removeEventListener('visibilitychange',visibility);
   });
   let warned=false;
-  const colourRocks=rockPixels(layer);
   layer.createTile=function(coords,done){
-   const tile=document.createElement('div'),img=document.createElement('img');
-   img.className='chartRaster';img.alt='';img.draggable=false;tile.append(img);
+   const tile=document.createElement('img');tile.alt='';
    const {x,y,z}=coords,n=2**z,row=scheme==='tms'?n-1-y:y,key=z+'/'+x+'/'+row;
    Promise.resolve().then(async()=>{
     if(x<0||x>=n||y<0||y>=n)return done(null,tile);
@@ -1825,13 +1734,9 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
      if(!bytes?.length)return done(null,tile);
      url=cachedTileUrl(key,bytes,mime);
     }else{tileUrlCache.delete(key);tileUrlCache.set(key,url)}
-    img.onload=()=>{
-     if(!tile.isConnected||layer!==store.tileLayer)return;
-     try{colourRocks(tile,img,x,y,z)}catch(e){console.warn('Symbol colour unavailable',e)}
-     done(null,tile);
-    };
-    img.onerror=e=>{if(tile.isConnected)done(e,tile)};
-    img.src=url;
+    tile.onload=()=>{if(tile.isConnected)done(null,tile)};
+    tile.onerror=e=>{if(tile.isConnected)done(e,tile)};
+    tile.src=url;
    }).catch(err=>{
     if(store.tileLayer!==layer)return;
     if(!warned){warned=true;$('#chartstatus').textContent='CHART READ ERROR';toast('Chart unavailable. Select the local file again.')}
@@ -3519,11 +3424,11 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='10.2.1')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.2.1 ready offline');
+  if(e.data.version!=='10.2.2')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.2.2 ready offline');
  });
  sw.addEventListener('controllerchange',check);
- sw.register('./sw.js?cape-nav=1021',{updateViaCache:'none'}).then(check).catch(()=>{});
+ sw.register('./sw.js?cape-nav=1022',{updateViaCache:'none'}).then(check).catch(()=>{});
 });
 </script>
 </body></html>

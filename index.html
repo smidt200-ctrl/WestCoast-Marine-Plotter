@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.7.4</title>
+<title>WestCoast Plotter 9.7.5</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -268,6 +268,17 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
  #app:not(.planning) #clearMeasurement{top:49px;min-height:33px;font-size:11px}
 }
 #hdg.promptCompass{font-size:13px;color:var(--accent)}
+#recStop{position:fixed;z-index:2100;right:8px;top:5px;display:flex;align-items:center;gap:7px;padding:0 12px;min-height:42px;border:1px solid #ff8a82;background:#571d24;color:white;font:650 13px system-ui;font-variant-numeric:tabular-nums;border-radius:10px;box-shadow:0 2px 12px #0006}
+#recStop[hidden]{display:none}
+#recStop i{background:#ff746c;width:11px;height:11px;border-radius:2px}
+.captureGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0 10px}
+.captureGrid .tile{padding:11px 9px}
+.captureGrid strong{font-size:13px}
+.captureGrid .rec{color:#ff8e82}
+#captureHelp{font-size:11px;color:var(--muted);margin:5px 0 14px;line-height:1.45}
+#lastCapture{display:block;color:var(--accent);padding:9px 0;font-weight:600;overflow-wrap:anywhere}
+#lastCapture[hidden]{display:none}
+.captureCredit{position:absolute;bottom:2px;right:5px;background:#051321cd;color:#fff;padding:2px 5px;font:10px system-ui;z-index:790}
 </style>
 </head>
 <body>
@@ -498,7 +509,7 @@ function setVectorHours(value){
  const status=$('#vectorStatus');if(status)status.textContent=hours===0?'Off':(!store.gps?'Waiting for GPS fix':(!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*hours)} projected`)));
 }
 
-const fallback=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,opacity:.72,attribution:'© OpenStreetMap'}).addTo(map);
+const fallback=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'anonymous',maxZoom:19,opacity:.72,attribution:'© OpenStreetMap'}).addTo(map);
 // Keep the mark actions reachable when the popup intersects a floating control.
 function avoidMarkPopup(){
  const pop=document.querySelector('.markPopup .leaflet-popup-content-wrapper')?.getBoundingClientRect();
@@ -587,7 +598,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.7.4',`
+function settings(){showPanel('Plotter setup · 9.7.5',`
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -678,7 +689,163 @@ async function toggleFullscreen(){
  if(b)b.textContent=document.fullscreenElement?'Exit full screen':'Enter full screen';
 }
 
+const capture=(()=>{
+ const stop=document.createElement('button');
+ stop.id='recStop';stop.hidden=true;stop.innerHTML='<i></i>Stop <span>00:00</span>';document.body.append(stop);
+ let session=null,working=false,last=null,encoded=new WeakMap(),styles='';
+ const supported=!!window.MediaRecorder&&!!HTMLCanvasElement.prototype.captureStream;
+ const pad=n=>String(n).padStart(2,'0');
+ function filename(ext){
+  const t=new Date();
+  return 'WestCoast-'+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+'-'+pad(t.getHours())+pad(t.getMinutes())+pad(t.getSeconds())+'.'+ext;
+ }
+ function saveCapture(blob,ext){
+  if(!blob||!blob.size)throw Error('No capture was produced.');
+  if(last)URL.revokeObjectURL(last.url);
+  last={url:URL.createObjectURL(blob),name:filename(ext)};
+  const link=document.createElement('a');link.href=last.url;link.download=last.name;
+  document.body.append(link);link.click();link.remove();
+  toast('Download requested · '+last.name);
+  controls();
+ }
+ function controls(){
+  if(!$('#takeShot'))return;
+  const shot=$('#takeShot'),video=$('#takeVideo'),replay=$('#lastCapture');
+  shot.onclick=()=>start(false);shot.disabled=working;
+  video.disabled=!supported||working&&!session;
+  video.innerHTML=session?'<strong class="rec">■ Stop recording</strong><span>Save video</span>':'<strong><b class="rec">●</b> Record screen</strong><span>'+(supported?'Plotter only · No audio':'Unsupported browser')+'</span>';
+  video.onclick=()=>session?finish():start(true);
+  if(last){replay.hidden=false;replay.href=last.url;replay.download=last.name;replay.textContent='Download again · '+last.name}
+ }
+ function visibleImage(img){
+  if(!img.complete||!img.naturalWidth)return false;
+  const r=img.getBoundingClientRect();
+  return r.right>0&&r.bottom>0&&r.left<innerWidth&&r.top<innerHeight&&r.width>0;
+ }
+ function embed(src){
+  if(src.tagName==='CANVAS')return src.width&&src.height?src.toDataURL('image/png'):null;
+  if(!visibleImage(src))return null;
+  const cached=encoded.get(src);if(cached?.key===src.src)return cached.uri;
+  const c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;
+  c.getContext('2d').drawImage(src,0,0);
+  const uri=c.toDataURL('image/png');encoded.set(src,{key:src.src,uri});return uri;
+ }
+ // Render a self-contained copy of the plotter. No screen-sharing or upload.
+ function snapshot(){
+  if(!styles)styles=Array.from(document.styleSheets,s=>Array.from(s.cssRules,r=>r.cssText).join('\n')).join('\n').replace(/url\([^)]*images\/[^)]*\)/g,'none');
+  const w=innerWidth,h=innerHeight;
+  const root=document.documentElement.cloneNode(false),body=document.body.cloneNode(false);
+  const style=document.createElement('style');
+  style.textContent=styles+'\n*{animation:none!important;transition:none!important}#menu,#toast{display:none!important}';
+  root.append(style,body);
+  const def=document.querySelector('body > svg').cloneNode(true);
+  const original=$('#app'),app=original.cloneNode(false);
+  body.append(def,app);
+  for(const part of original.children){
+   if(part.id!=='mapwrap'){app.append(part.cloneNode(true));continue}
+   const wrap=part.cloneNode(false);app.append(wrap);
+   for(const item of part.children)if(item.id!=='menu'&&item.id!=='toast')wrap.append(item.cloneNode(true));
+  }
+  const source=original.querySelectorAll('#map canvas,#map img');
+  const copies=app.querySelectorAll('#map canvas,#map img');
+  let visible=0;
+  for(let i=0;i<source.length;i++){
+   const src=source[i],dest=copies[i],uri=embed(src);
+   if(!uri){dest.remove();continue}
+   if(src.tagName==='CANVAS'){
+    const img=document.createElement('img');
+    img.className=src.className;img.style.cssText=src.style.cssText;
+    img.style.width=src.offsetWidth+'px';img.style.height=src.offsetHeight+'px';
+    img.src=uri;dest.replaceWith(img);
+   }else{
+    dest.src=uri;dest.removeAttribute('crossorigin');dest.removeAttribute('srcset');
+    if(src.classList.contains('leaflet-tile'))visible++;
+   }
+  }
+  if(map.hasLayer(fallback)){
+   const note=document.createElement('div');note.className='captureCredit';note.textContent='© OpenStreetMap contributors';app.querySelector('#mapwrap').append(note);
+  }
+  const xml=new XMLSerializer().serializeToString(root);
+  return {w,h,visible,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%">'+xml+'</foreignObject></svg>'};
+ }
+ async function frame(out,first=false){
+  const f=snapshot();
+  if(first&&!f.visible)throw Error('No chart tiles visible. Wait for the chart to load or check the zoom.');
+  const img=new Image();
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(f.svg);
+  await img.decode();
+  const scale=Math.min(out.width/f.w,out.height/f.h),w=f.w*scale,h=f.h*scale;
+  const g=out.getContext('2d');g.fillStyle='#030912';g.fillRect(0,0,out.width,out.height);
+  g.drawImage(img,(out.width-w)/2,(out.height-h)/2,w,h);
+  if(first)g.getImageData(0,0,1,1);
+ }
+ function failure(err){
+  console.warn('Capture failed',err);
+  toast(err.name==='SecurityError'?'Browser blocked chart capture. Try a local MBTiles chart.':err.message||'Capture unavailable on this browser.');
+ }
+ async function start(video){
+  if(working||session)return;
+  working=true;closePanel();controls();
+  let stream=null;
+  try{
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const out=document.createElement('canvas'),scale=Math.min(devicePixelRatio||1,(video?1440:2560)/Math.max(innerWidth,innerHeight));
+   out.width=2*Math.round(innerWidth*scale/2);out.height=2*Math.round(innerHeight*scale/2);
+   await frame(out,true);
+   if(!video){
+    const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
+    saveCapture(blob,'png');return;
+   }
+   stream=out.captureStream(10);
+   const mime=['video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+   const recorder=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:3200000});
+   const rec={recorder,stream,parts:[],size:0,start:Date.now(),stopping:false};
+   recorder.ondataavailable=e=>{if(e.data.size){rec.parts.push(e.data);rec.size+=e.data.size;if(rec.size>=96*1024*1024&&session===rec)finish()}};
+   recorder.onstop=()=>{
+    clearTimeout(rec.timer);clearInterval(rec.clock);stream.getTracks().forEach(t=>t.stop());
+    session=null;stop.hidden=true;encoded=new WeakMap();controls();
+    try{
+     const type=recorder.mimeType||rec.parts[0]?.type||mime;
+     saveCapture(new Blob(rec.parts,{type}),type.includes('mp4')?'mp4':'webm');
+    }catch(e){failure(e)}
+   };
+   recorder.onerror=()=>{finish();toast('Recorder interrupted. Check the downloaded video.')};
+   recorder.start(1000);session=rec;stop.hidden=false;stop.disabled=false;
+   stop.querySelector('span').textContent='00:00';
+   rec.clock=setInterval(()=>{
+    const n=Math.floor((Date.now()-rec.start)/1000);
+    stop.querySelector('span').textContent=pad(Math.floor(n/60))+':'+pad(n%60);
+   },500);
+   async function next(){
+    if(session!==rec||rec.stopping)return;
+    const t=performance.now();
+    try{await frame(out)}catch(err){finish();failure(err);return}
+    if(!rec.stopping)rec.timer=setTimeout(next,Math.max(30,100-(performance.now()-t)));
+   }
+   next();
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());failure(e)}
+  finally{working=false;controls();if(!session)encoded=new WeakMap()}
+ }
+ function finish(){
+  if(!session||session.stopping)return;
+  session.stopping=true;stop.disabled=true;clearTimeout(session.timer);
+  if(session.recorder.state!=='inactive')session.recorder.stop();
+ }
+ stop.onclick=finish;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
+ window.addEventListener('beforeunload',e=>{if(session){e.preventDefault();e.returnValue=''}});
+ return {controls};
+})();
+
 function tools(){showPanel('Navigation tools',`
+ <div class="sectionLabel">Capture chart</div>
+ <div class="captureGrid">
+  <button class="tile" id="takeShot"><strong>▣ Screenshot</strong><span>Save as PNG</span></button>
+  <button class="tile" id="takeVideo"></button>
+ </div>
+ <p id="captureHelp">Captures the chart and overlays, including visible positions. Menus and audio stay out. Recording stops when you leave the app or reach 96 MB.</p>
+ <a id="lastCapture" hidden></a>
+ <div class="sectionLabel">Navigation</div>
  <button class="tile wide warn" id="mob"><strong>Man overboard</strong><span>Save an emergency GPS mark</span></button>
  <button class="tile wide" id="exporttrack"><strong>Export track · GPX</strong><span>${store.track.length} recorded positions this session</span></button>
 <div class="tile wide" style="margin-bottom:10px">
@@ -691,6 +858,7 @@ function tools(){showPanel('Navigation tools',`
  $('#vectorHours').value=String(store.vectorHours);
  setVectorHours(store.vectorHours);
  $('#vectorHours').onchange=e=>setVectorHours(e.target.value);
+ capture.controls();
  $('#mob').onclick=()=>{if(store.gps){addMarker(L.latLng(store.gps),'MOB','MAN OVERBOARD');map.setView(store.gps,15)}else toast('Waiting for GPS fix')};
  $('#exporttrack').onclick=exportTrack;
 }

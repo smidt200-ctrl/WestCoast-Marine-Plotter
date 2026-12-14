@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 10.4.0</title>
+<title>Cape Nav 10.4.1</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -636,6 +636,38 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
 @media(max-width:410px){#app #layers .sub{font-size:0}#app #layers .sub:after{content:'Fish';font-size:12px}#app.fishing #layers .sub:after{content:'Exit'}}
 @media(max-height:510px){#dimPanel{top:5px;max-height:calc(100% - 10px);padding:6px 14px}}
 
+</style><style>
+#app:not(.planning,.picking) .top{gap:9px;padding-right:8px}
+#dayNight{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--edge);border-radius:13px;height:40px;min-width:40px;padding:0 11px;background:color-mix(in srgb,var(--pop) 12%,transparent);color:var(--pop);font:600 13px system-ui;cursor:pointer}
+#dayNight span{display:flex}
+#dayNight .moon,#dayNight.night .sun,#app.planning #dayNight,#app.picking #dayNight{display:none}
+#dayNight.night .moon{display:flex}
+#dayNight:active{transform:scale(.96)}
+#dimButton{color:var(--soft)}
+@media(max-width:1080px){
+ #dayNight b{display:none}
+ #dayNight{padding:0;border-radius:11px}
+ #app:not(.planning,.picking) .top{gap:5px;padding-right:5px}
+}
+@media(max-width:910px){
+ #app:not(.planning,.picking) .top .status{display:flex;padding-left:7px}
+ #app #chartstatus,#app #clock{display:none}
+ #app .top .sat svg{display:none}
+}
+@media(max-width:430px){
+ #app:not(.planning,.picking) .top{gap:3px;padding:0 4px 0 8px}
+ #app .top .sat svg{display:none}
+ #app .status{padding-left:5px}
+ #app #layers{padding:0 10px}
+}
+@media(max-width:355px){
+ #app:not(.fishing) #layers .sub{display:none}
+ #app .brand{font-size:15px}
+ #app .sat{font-size:10px}
+}
+@media(max-height:510px){
+ #dayNight{height:36px;min-width:36px}
+}
 </style></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
@@ -652,7 +684,7 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.4.0</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></button></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.4.1</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button><button type="button" id="dayNight" aria-label="Switch to day theme"><span class="sun"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></span><span class="moon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></span><b>Day</b></button></header>
  <main id="mapwrap">
  <section id="dimPanel" hidden aria-label="Chart lighting">
  <div><strong>Chart lighting</strong><button id="dimClose" aria-label="Close lighting">✕</button></div>
@@ -1032,7 +1064,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Setup · 10.4.0',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
+function settings(){showPanel('Setup · 10.4.1',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -2256,9 +2288,31 @@ const chartKit=(()=>{
   const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   return (p.dayTime<p.nightTime?clock>=p.dayTime&&clock<p.nightTime:clock>=p.dayTime||clock<p.nightTime)?'day':'night';
  }
+ const overrideKey='cape_daynight_until';
+ function themeFor(which){
+  if(p.day!==p.night)return p[which];
+  if(p.day==='Original')return which==='day'?'Original':'Midnight Blue';
+  return which==='day'?'Original':p.night;
+ }
+ function nextMode(){
+  const current=usingInk()?store.palette:'Original';
+  if(current===themeFor('day'))return 'night';
+  if(current===themeFor('night'))return 'day';
+  return current==='Original'?'night':'day';
+ }
+ function syncButton(){
+  const b=$('#dayNight'),next=nextMode();
+  const label='Switch to '+next+' theme · '+themeFor(next);
+  b.classList.toggle('night',next==='night');
+  b.setAttribute('aria-label',label);b.title=label;
+  b.querySelector('b').textContent=next==='day'?'Day':'Night';
+ }
  function schedule(){
-  if(!p.auto)return;
-  const selected=p[mode()];
+  syncButton();
+  if(!p.auto||Number(localStorage.getItem(overrideKey))>Date.now())return;
+  useTheme(themeFor(mode()));
+ }
+ function useTheme(selected){
   if(selected===store.palette&&usingInk()===(selected!=='Original'))return;
   store.palette=selected;localStorage.wcp_theme=localStorage.wcp_palette=selected;
   localStorage.wcp_dark_chart=selected==='Original'?'off':'on';
@@ -2267,10 +2321,28 @@ const chartKit=(()=>{
    const on=b.dataset.palette===selected;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));
   });
  }
+ $('#dayNight').onclick=()=>{
+  closeLight();
+  const next=nextMode();
+  let note='';
+  if(p.auto&&next!==mode()){
+   const time=mode()==='day'?p.nightTime:p.dayTime;
+   const until=new Date(),[h,m]=time.split(':').map(Number);
+   until.setHours(h,m,0,0);
+   if(until.getTime()<=Date.now())until.setDate(until.getDate()+1);
+   localStorage.setItem(overrideKey,String(until.getTime()));
+   note=' · Auto resumes at '+time;
+  }else localStorage.removeItem(overrideKey);
+  useTheme(themeFor(next));
+  syncButton();
+  toast((next==='night'?'Night':'Day')+' · '+themeFor(next)+note);
+ };
  function manual(){
+  localStorage.removeItem(overrideKey);
   if(p.auto){p.auto=false;save();if($('#autoDay'))$('#autoDay').checked=false;toast('Manual theme · automatic switching off')}
  }
  function levels(){
+  syncButton();
   $('#dimLevel').value=chartLevel();$('#dimOut').textContent=chartLevel()+'%';
   $('#contrastLevel').value=p.contrast;$('#contrastOut').textContent=p.contrast+'%';
  }
@@ -2295,7 +2367,7 @@ const chartKit=(()=>{
    <label>Night starts<input type="time" id="nightTime" value="${p.nightTime}"></label>
    <label>Day theme<select id="dayTheme">${options(choices,p.day)}</select></label>
    <label>Night theme<select id="nightTheme">${options(choices,p.night)}</select></label>
-   </div><p class="hint">Choosing a theme manually in Chart turns off automatic switching.</p>
+   </div><p class="hint">Tap the sun or moon on the chart to switch until the next scheduled change. Selecting a palette manually turns off automatic switching. Choose different themes for day and night.</p>
    <button id="displayBack" class="tile wide">Back to Chart</button>`);
   $('#displayBack').onclick=charts;
   $('#displayLight').onclick=()=>{closePanel();openLight()};
@@ -2303,6 +2375,7 @@ const chartKit=(()=>{
    $('#'+id).onchange=e=>{
     const input=e.target,v=typeof p[k]==='number'?Number(input.value):k==='auto'?input.checked:input.value;
     if(!valid({...p,[k]:v})){input.value=p[k];toast('Choose different day and night times');return}
+    if(['day','night','auto','dayTime','nightTime'].includes(k))localStorage.removeItem(overrideKey);
     p[k]=v;save();styling();drawRings();schedule();
    };
   }
@@ -4014,11 +4087,14 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='10.4.0')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.4.0 ready offline');
+  if(e.data.version!=='10.4.1')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.4.1 ready offline');
  });
  sw.addEventListener('controllerchange',check);
- sw.register('./sw.js?cape-nav=1040',{updateViaCache:'none'}).then(check).catch(()=>{});
+ const register=()=>sw.register('./sw.js?cape-nav=1041',{updateViaCache:'none'}).then(check).catch(()=>{});
+ if(navigator.onLine===false&&sw.controller){
+  check();window.addEventListener('online',register,{once:true});
+ }else register();
 });
 </script>
 </body></html>

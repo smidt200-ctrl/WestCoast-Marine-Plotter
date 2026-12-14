@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>WestCoast Plotter 9.5.2</title>
+<link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
@@ -87,8 +87,8 @@ label,.brand small,.status,.info .small,.tool .sub,.tile span{color:var(--muted)
  </nav>
 </div>
 <input type="file" id="file" accept=".mbtiles,application/octet-stream">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="./leaflet.js"></script>
+
 <script>
 const $=s=>document.querySelector(s), store={marks:JSON.parse(localStorage.getItem('wcp_marks')||'[]'),palette:localStorage.getItem('wcp_theme')||localStorage.getItem('wcp_palette')||'Deep Blue',track:[],tracking:false,measure:false,measurePts:[],gps:null,db:null,tileTable:'tiles',tileFormat:'png',tileLayer:null,tileStmt:null,chartName:'',map:null,vectorHours:Number(localStorage.getItem('wcp_vector_hours')||0),units:{distance:localStorage.getItem('wcp_unit_distance')||'nm',speed:localStorage.getItem('wcp_unit_speed')||'kn',depth:localStorage.getItem('wcp_unit_depth')||'m'},vectorLine:null,vectorTip:null,sogKnots:0,course:null,lastFix:null};
 const palettes={
@@ -341,113 +341,108 @@ async function getSavedChart(){
  finally{db.close();}
 }
 async function restoreSavedChart(){
- try{const saved=await getSavedChart();if(saved&&saved.blob)await loadMbtilesFile(saved.blob,true,saved.name||'Saved chart');}
+ try{const saved=await getSavedChart();if(!store.db&&saved&&saved.blob)await loadMbtilesFile(saved.blob,true,saved.name||'Saved chart');}
  catch(err){console.warn('Saved chart restore failed',err);$('#chartstatus').textContent='NO CHART';}
 }
 
-async function loadMbtilesFile(f, restore=false, savedName='') {
- if(!f)return;
- const chartFileName=savedName||f.name||'Saved MBTiles chart';
- const sizeMB=(f.size/1048576).toFixed(2); let newDb=null,newStmt=null,stage='starting';
- if(restore){$('#chartstatus').textContent='RESTORING CHART';}
- else showPanel('Importing chart',`<p><b>${chartFileName}</b></p><p>File size: ${sizeMB} MiB</p><p>Reading the MBTiles database and checking its tile table.</p><p>Please keep this page open.</p>`);
- try{
-  stage='loading SQLite engine';
-  let SQL=await getSqlEngine({locateFile:file=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/'+file});
-  stage='reading file';
-  const buffer=await f.arrayBuffer();
-  stage='opening SQLite database';
-  newDb=new SQL.Database(new Uint8Array(buffer));
-  stage='checking MBTiles tables';
-  const tableRows=newDb.exec("SELECT name FROM sqlite_master WHERE type='table'");
-  const names=(tableRows[0]?.values||[]).map(r=>String(r[0]).toLowerCase());
-  if(!names.includes('tiles'))throw Error('Missing required table: tiles');
-  const cols=newDb.exec('PRAGMA table_info(tiles)')[0]?.values||[];
-  const colNames=cols.map(r=>String(r[1]).toLowerCase());
-  for(const required of ['zoom_level','tile_column','tile_row','tile_data'])if(!colNames.includes(required))throw Error('The tiles table is missing the required column: '+required);
-  stage='reading chart metadata';
-  let md={};
-  if(names.includes('metadata')){
-   const meta=newDb.exec('SELECT name,value FROM metadata');
-   for(const r of (meta[0]?.values||[]))md[String(r[0]).toLowerCase()]=String(r[1]??'');
-  }
-  stage='checking chart tiles';
-  const countRows=newDb.exec('SELECT COUNT(*) FROM tiles');
-  const count=Number(countRows[0]?.values?.[0]?.[0]||0);
-  if(!Number.isFinite(count)||count<1)throw Error('The tiles table is empty.');
-  const minMax=newDb.exec('SELECT MIN(zoom_level),MAX(zoom_level) FROM tiles')[0]?.values?.[0]||[];
-  const minZoom=Number(minMax[0]??0),maxZoom=Number(minMax[1]??22);
-  const scheme=String(md.scheme||'tms').toLowerCase()==='xyz'?'xyz':'tms';
-  const format=String(md.format||'png').toLowerCase();
-  if(!['png','jpg','jpeg','webp'].includes(format))throw Error('Unsupported tile image format: '+format+'. Supported formats are PNG, JPEG and WebP.');
-  stage='preparing tile reader';
-  newStmt=newDb.prepare('SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=? LIMIT 1');
-  // Validate an actual image blob before replacing the currently loaded chart.
-  const sample=newDb.prepare('SELECT tile_data FROM tiles LIMIT 1');
-  if(!sample.step())throw Error('No tile image data was found.');
-  const sampleData=sample.get()[0]; sample.free();
-  if(!(sampleData instanceof Uint8Array)||sampleData.length<8)throw Error('The tile image data is empty or is not stored as a binary image.');
-  if(!restore){stage='saving chart on this device';await saveSavedChart(f,chartFileName);}
-  clearTileUrlCache();
-  const previousDb=store.db,previousStmt=store.tileStmt,previousLayer=store.tileLayer;
-  store.db=newDb;newDb=null;store.tileStmt=newStmt;newStmt=null;
-  store.tileFormat=format;store.chartName=chartFileName;
-  // Delay fetching replacement tiles until the zoom gesture finishes. This keeps pinch-zoom animation smooth.
-  let newLayer=L.tileLayer('',{
-   minZoom:minZoom,maxZoom:Math.max(maxZoom,minZoom),tileSize:256,opacity:1,
-   updateWhenZooming:false,updateWhenIdle:true,keepBuffer:3,updateInterval:100
+function chartReader(){
+ const worker=new Worker('./chart-worker.js',{type:'module'});
+ let seq=0,closed=false;
+ const waiting=new Map();
+ function close(error=new Error('Chart closed')){
+  closed=true;worker.terminate();
+  for(const p of waiting.values())p.reject(error);
+  waiting.clear();
+ }
+ worker.onerror=e=>close(Error(e.message||'Chart reader failed to start. Check the deployed files and reload the app.'));
+ worker.onmessage=({data:{id,value,error}})=>{
+  const p=waiting.get(id);if(!p)return;
+  waiting.delete(id);if(error)p.reject(Error(error));else p.resolve(value);
+ };
+ function request(data){
+  return new Promise((resolve,reject)=>{
+   if(closed)return reject(Error('Chart reader unavailable'));
+   const id=++seq;
+   worker.postMessage({id,...data});waiting.set(id,{resolve,reject});
   });
-  newLayer.createTile=function(coords,done){
-   let tile=document.createElement('img');tile.alt='';
-   try{
-    const z=coords.z,x=coords.x,n=Math.pow(2,z);
-    if(x<0||x>=n||coords.y<0||coords.y>=n){done(null,tile);return tile;}
-    const row=scheme==='tms'?(n-1-coords.y):coords.y;
-    const cacheKey=z+'/'+x+'/'+row;
-    let url=tileUrlCache.get(cacheKey);
-    if(url){
-     tileUrlCache.delete(cacheKey);tileUrlCache.set(cacheKey,url);
-    }else{
-     const stmt=store.tileStmt;
-     stmt.bind([z,x,row]);
-     const has=stmt.step();
-     if(has){
-      const bytes=stmt.get()[0];
-      if(bytes&&bytes.length){
-       const mime=format==='jpg'||format==='jpeg'?'image/jpeg':'image/'+format;
-       url=cachedTileUrl(cacheKey,bytes,mime);
-      }
-     }
-     stmt.reset();
-    }
-    if(url){
-     tile.onload=()=>done(null,tile);
-     tile.onerror=err=>done(err,tile);
-     tile.src=url;
-    }else done(null,tile);
-   }catch(err){try{store.tileStmt.reset()}catch(_){}done(err,tile)}
+ }
+ return {request,close};
+}
+
+let importing=false;
+async function loadMbtilesFile(f,restore=false,savedName=''){
+ if(!f||importing)return;
+ importing=true;
+ $('#file').disabled=true;
+ const name=savedName||f.name||'Saved chart',label=escapeHtml(name);
+ const size=(f.size/1048576).toFixed(2)+' MiB';
+ let reader,stage='opening chart',saved=restore;
+ try{
+  if(restore)$('#chartstatus').textContent='RESTORING CHART';
+  else showPanel('Importing chart',`<p><b>${label}</b> · ${size}</p><p id="importStep">Checking the database and tile images…</p>`);
+  reader=chartReader();
+  const {scheme,format,minZoom,maxZoom,sample}=await reader.request({file:f});
+  stage='decoding a sample tile';
+  const mime=format==='jpg'?'image/jpeg':'image/'+format;
+  const preview=new Image(),src=URL.createObjectURL(new Blob([sample],{type:mime}));
+  try{preview.src=src;await preview.decode()}finally{URL.revokeObjectURL(src)}
+  stage='preparing chart layer';
+  const layer=L.tileLayer('',{minZoom,maxZoom,tileSize:256,opacity:1,updateWhenZooming:false,updateWhenIdle:true,keepBuffer:3,updateInterval:100});
+  let warned=false;
+  layer.createTile=function(coords,done){
+   const tile=document.createElement('img');tile.alt='';
+   const {x,y,z}=coords,n=2**z,row=scheme==='tms'?n-1-y:y,key=z+'/'+x+'/'+row;
+   Promise.resolve().then(async()=>{
+    if(x<0||x>=n||y<0||y>=n)return done(null,tile);
+    let url=tileUrlCache.get(key);
+    if(!url){
+     const bytes=await reader.request({coords:[z,x,row]});
+     if(store.tileLayer!==layer||!tile.isConnected)return;
+     if(!bytes?.length)return done(null,tile);
+     url=cachedTileUrl(key,bytes,mime);
+    }else{tileUrlCache.delete(key);tileUrlCache.set(key,url)}
+    tile.onload=()=>done(null,tile);
+    tile.onerror=e=>done(e,tile);
+    tile.src=url;
+   }).catch(err=>{
+    if(store.tileLayer!==layer)return;
+    if(!warned){warned=true;$('#chartstatus').textContent='CHART READ ERROR';toast('Chart unavailable. Select the local file again.')}
+    done(err,tile);
+   });
    return tile;
   };
-  if(previousLayer)map.removeLayer(previousLayer);
-  if(fallback)map.removeLayer(fallback);
-  store.tileLayer=newLayer;newLayer.addTo(map);
-  if(previousStmt)try{previousStmt.free()}catch(_){}
-  if(previousDb)try{previousDb.close()}catch(_){}
-  $('#chartstatus').textContent='MBTILES LOADED';
-  $('#scale').textContent=chartFileName+' · '+count.toLocaleString()+' tiles';
-  if(restore){closePanel();toast('Saved chart restored');}
-  else {showPanel('Chart imported and saved',`<p><b>${chartFileName}</b></p><p>${sizeMB} MiB · ${count.toLocaleString()} tiles</p><p>Format: ${format.toUpperCase()} · Scheme: ${scheme.toUpperCase()} · Zoom ${minZoom}–${maxZoom}</p><p><b>Your chart is now saved on this device.</b> It will load automatically next time you open the plotter in this browser.</p><button class="primary wide" id="doneImport">Done</button>`);$('#doneImport').onclick=closePanel;}
+  if(!restore){
+   const step=$('#importStep');
+   if(step)step.textContent='Saving an offline copy. Large files can take several minutes. Keep this page open.';
+   try{await saveSavedChart(f,name);saved=true}
+   catch(e){console.warn('Could not save offline copy',e)}
+  }
+  const old=store.tileLayer,oldReader=store.db;
+  layer.addTo(map);
+  if(old)map.removeLayer(old);
+  if(map.hasLayer(fallback))map.removeLayer(fallback);
+  clearTileUrlCache();
+  store.db=reader;store.tileLayer=layer;store.tileFormat=format;store.chartName=name;
+  oldReader?.close();
+  $('#chartstatus').textContent=saved?'MBTILES LOADED':'SESSION ONLY';
+  $('#scale').textContent=name+' · Zoom '+minZoom+'–'+maxZoom;
+  if(restore)toast('Saved chart restored');
+  else {
+   const info=saved?'Saved on this device for the next launch.':'Offline copy failed. This chart is open for this session only. Keep the file available. Any previously saved chart will return on restart. Check free storage before retrying.';
+   showPanel(saved?'Chart imported and saved':'Chart open for this session',`<p><b>${label}</b> · ${size}</p><p>${format.toUpperCase()} · ${scheme.toUpperCase()} · Zoom ${minZoom}–${maxZoom}</p><p>${info}</p><button class="primary wide" id="doneImport">Done</button>`);
+   $('#doneImport').onclick=closePanel;
+  }
  }catch(err){
-  console.error('MBTiles import failed at '+stage,err);
-  if(newStmt)try{newStmt.free()}catch(_){}
-  if(newDb)try{newDb.close()}catch(_){}
-  const msg=String(err&&err.message||err);
-  if(restore){$('#chartstatus').textContent='CHART RESTORE FAILED';toast('Could not restore saved chart');}
-  else {showPanel('Chart import failed',`<p><b>${chartFileName}</b> (${sizeMB} MiB)</p><p><b>Step:</b> ${stage}</p><p>${msg.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p><p>Your previously loaded chart has not been replaced. If this happens again, send a screenshot showing this step and error.</p><button class="primary wide" id="closeImportError">Close</button>`);$('#closeImportError').onclick=closePanel;}
- }
+  if(reader!==store.db)reader?.close();
+  console.error(stage,err);
+  if(restore){$('#chartstatus').textContent='CHART RESTORE FAILED';toast('Could not restore saved chart')}
+  else{
+   showPanel('Chart import failed',`<p><b>${label}</b> (${size})</p><p>Step: ${stage}</p><p>${escapeHtml(err.message||String(err))}</p><p>Use a fully downloaded local .mbtiles file. If access expired, select the file again.</p><button class="primary wide" id="closeImportError">Close</button>`);
+   $('#closeImportError').onclick=closePanel;
+  }
+ }finally{importing=false;$('#file').disabled=false}
 }
-$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await loadMbtilesFile(f,false);}finally{e.target.value='';}};
-let SQLPromise;function getSqlEngine(opts){if(!SQLPromise)SQLPromise=window.initSqlJs(opts);return SQLPromise}
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';await loadMbtilesFile(f)};
 if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);if(Number.isFinite(c.heading)&&c.heading>=0)store.course=c.heading;else if(previous){const moved=L.latLng(previous).distanceTo(L.latLng(store.gps));if(moved>=5)store.course=bearingBetween(previous,store.gps)}store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';$('#coords').textContent=c.latitude.toFixed(4)+', '+c.longitude.toFixed(4);$('#sog').textContent=convertSpeed(store.sogKnots).toFixed(1);$('#speedUnit').textContent=currentSpeedUnit();if(!store.gpsMarker){store.gpsMarker=L.circleMarker(store.gps,{radius:7,color:'#fff',weight:2,fillColor:'#1ec8ee',fillOpacity:1}).addTo(map);map.setView(store.gps,11)}else store.gpsMarker.setLatLng(store.gps);if(store.tracking)store.track.push({lat:c.latitude,lng:c.longitude,time:new Date().toISOString()});updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
 applyPalette();

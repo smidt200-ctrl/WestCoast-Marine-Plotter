@@ -1,26 +1,10 @@
-WestCoast Marine Plotter — V9.5.1 Tools Fix
+WestCoast Marine Plotter 9.5.2 — large MBTiles support
 
-Based on the V9.4 Vector Tools build.
+Extract the ZIP. In your GitHub repository, place all extracted files and the images folder alongside the current plotter index.html in the published source. Commit the update to your publishing branch. If you use a custom deployment workflow, ensure it includes the worker, JavaScript modules and WASM file. Keep chart files out of the repository. Saved data does not automatically transfer from another domain. Keep the same GitHub Pages site address and browser profile. Do not clear site data. Close the old app and reopen online to update. The browser tab title shows 9.5.2. Opening index.html directly from disk will not run the module worker.
 
-Included:
-- Full Screen control inside Tools (browser support varies).
-- Distance units: nautical miles (NM), kilometres (km), miles (mi).
-- Speed units: knots, km/h, mph. The live GPS speed display follows this setting.
-- Depth units: metres or feet preference, saved locally for future depth displays. This build does not yet contain a depth-data display.
-- Vector Line remains inside Tools; its projected distance label follows the selected distance unit.
-- Draggable A/B measurement flags with a connecting line and live distance label; starting a new measurement clears the previous one.
-- No AIS targets, tracking or overlays.
-- Unit choices are saved locally on this device.
-- Service-worker cache updated to V9.5.1.
+Select a fully downloaded local .mbtiles file in the chart importer. Leave the app open while it saves. The file stays on the device. Keep enough storage for both the new file copy and the old saved chart during replacement. SESSION ONLY means saving failed and the previous saved chart remains available on restart.
 
-Netlify deployment:
-1. Extract this ZIP.
-2. Upload the CONTENTS of the WestCoast_Marine_Plotter_v9_5_1_Tools_Fix folder to the Netlify site (do not upload the enclosing folder as an extra nested directory).
-3. Open/reload the app and allow the service worker to update.
-4. Do NOT clear browser/site data. Imported MBTiles and saved marks are stored locally; clearing site data may delete them.
+The app uses a bundled read-only SQLite worker to read individual database pages. It accepts raster PNG, JPEG and WebP MBTiles. The scale bar shows zoom range instead of counting all tiles. An indexed tiles table is recommended for fast panning. Check chart coverage at a supported zoom and test offline reopening before relying on availability. Retain original files separately.
 
-Android display:
-The Full Screen button uses the browser Fullscreen API where supported. To hide the browser address bar reliably, use the browser menu's Install app / Add to Home screen option and launch the installed app.
+This experimental plotter is not certified navigation equipment. Keep approved charts and independent navigation equipment available.
 
-Safety:
-This is an experimental chartplotter, not certified navigation equipment. Keep approved charts and independent navigation/safety equipment available.

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 10.4.1</title>
+<title>Cape Nav 10.5.0</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -668,6 +668,23 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
 @media(max-height:510px){
  #dayNight{height:36px;min-width:36px}
 }
+</style><style>#app #mapwrap #goHome{color:var(--pop)}
+#app.planning #goHome,#app.picking #goHome,#homeStrip[hidden],#app.picking #homeStrip,#app.planning #homeStrip,#fuelNotice[hidden]{display:none}
+#homeStrip{width:100%;border:0;border-top:1px solid var(--edge);background:var(--panel2);color:var(--txt);font:650 13px/1.3 system-ui;padding:6px 10px;flex-shrink:0}
+#app #mapwrap #goHome.fuelAlert,#homeStrip.fuelAlert,#fuelNotice{background:#8f2032;color:white;border-color:#ff7b87}
+#fuelNotice{padding:10px 12px;font-weight:700;border-radius:10px}
+.harbourPin span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid white;background:#096d79;color:#fff;box-shadow:0 1px 6px #0008;rotate:var(--counter,0deg)}
+.homeTitle{display:flex;align-items:center;gap:12px;margin:12px 0 15px;color:var(--pop);overflow-wrap:anywhere}
+.homeTitle small,.homeTrack small{display:block;color:var(--soft);margin-top:4px}
+#homeStart,#homeSave,#hrSave,#routeHome,#homeFromMark{margin:7px 0;width:100%}
+#homeSource{width:100%;margin-bottom:12px}
+#homeStrip:active{filter:brightness(1.25)}
+#app #mapwrap .hud.lefttools{gap:min(var(--gap),9px)}
+@media(max-height:620px){#app #mapwrap .lefttools #measure{display:none}}
+@media(max-height:510px){#app #mapwrap .hud.lefttools{flex-flow:row nowrap}#homeStrip{font-size:11px;padding:4px}#app.fishing #mapwrap .hud.lefttools{flex-direction:row}}
+@media(max-height:420px){#app.guiding .info{display:none!important}#app.guiding #mapwrap .hud.lefttools{top:46%}#app.guiding #mapwrap .hud.lefttools #goHome{display:none}}
+@media(max-width:520px){#homeStrip{font-size:11px;padding:5px}#app .tripStats b{font-size:16px}}
+
 </style></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
@@ -684,7 +701,7 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.4.1</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button><button type="button" id="dayNight" aria-label="Switch to day theme"><span class="sun"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></span><span class="moon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></span><b>Day</b></button></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.5.0</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button><button type="button" id="dayNight" aria-label="Switch to day theme"><span class="sun"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></span><span class="moon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></span><b>Day</b></button></header>
  <main id="mapwrap">
  <section id="dimPanel" hidden aria-label="Chart lighting">
  <div><strong>Chart lighting</strong><button id="dimClose" aria-label="Close lighting">✕</button></div>
@@ -700,7 +717,7 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
  <div class="hud lefttools">
   <div class="zoomPair"><button type="button" class="tool" id="zoomIn" aria-label="Zoom in" title="Zoom in"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M12 4v16M4 12h16"/></svg></button><button type="button" class="tool" id="zoomOut" aria-label="Zoom out" title="Zoom out"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M4 12h16"/></svg></button></div>
   <button type="button" class="tool" id="locate" aria-label="Centre on my GPS position" title="Centre on my GPS position"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5M1 12h5M12 18v5M18 12h5M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></button>
-  <button type="button" class="tool" id="chartLayers" aria-label="Chart layers" title="Chart layers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
+  <button type="button" class="tool" id="goHome" aria-label="Go Home"></button><button type="button" class="tool" id="chartLayers" aria-label="Chart layers" title="Chart layers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
   <button type="button" class="tool" id="measure" aria-label="Measure distance" title="Measure distance"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M2 16L16 2l6 6L8 22z M6 12l3 3 M10 8l2 2 M14 4l3 3"/></svg></button>
  </div>
  <div class="hud righttools">
@@ -722,7 +739,7 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
  </nav>
   <section class="panel" id="menu"><button class="close" data-close>✕</button><h2 id="paneltitle">Plotter menu</h2><div id="panelbody"></div></section>
  </main>
- <div id="navMetrics" hidden><span>DTG<b id="navDistance"></b></span><span>ETA<b id="navETA"></b></span><span>XTE<b id="navXTE"></b></span></div><div id="routeBar"></div><div id="pickActions"><button class="tile" id="pickCancel">Cancel</button><button class="tile" id="pickReset">Reset</button><button class="primary" id="pickGo">Download · 48 h</button></div>
+ <button id="homeStrip" type="button" hidden></button><div id="navMetrics" hidden><span>DTG<b id="navDistance"></b></span><span>ETA<b id="navETA"></b></span><span>XTE<b id="navXTE"></b></span></div><div id="routeBar"></div><div id="pickActions"><button class="tile" id="pickCancel">Cancel</button><button class="tile" id="pickReset">Reset</button><button class="primary" id="pickGo">Download · 48 h</button></div>
 </div>
 <input type="file" id="file" accept=".mbtiles,application/octet-stream">
 <script src="./leaflet.js"></script>
@@ -1019,7 +1036,8 @@ function markerMenu(ll,source='Selected point'){
  const order=['Waypoint','Rock','Danger','Snoek','Crayfish','Galjoen','Harders','Hotnots','MOB'];
  showPanel('Add mark',`<div class="markLocation">${source} · ${coordsText(ll.lat,ll.lng)}</div>
  <input id="marknote" aria-label="Optional note" placeholder="Optional note before saving">
- <div class="quickMarks">${order.map(k=>' <button type="button" class="tile" data-kind="'+k+'"><span>'+markSymbol(k)+'</span><strong>'+k+'</strong></button>').join('')}</div>`);
+ <div class="quickMarks">${order.map(k=>' <button type="button" class="tile" data-kind="'+k+'"><span>'+markSymbol(k)+'</span><strong>'+k+'</strong></button>').join('')}</div><button class="tile wide" id="homeFromMark">Set launch site here</button>`);
+ $('#homeFromMark').onclick=()=>harbour.pointForm(ll,source);
  $('#panelbody').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
   const kind=b.dataset.kind;
   addMarker(ll,kind,$('#marknote').value.trim());closePanel();
@@ -1064,7 +1082,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Setup · 10.4.1',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
+function settings(){showPanel('Setup · 10.5.0',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -1412,7 +1430,7 @@ const planner=(()=>{
   guidanceScreen(false);
   $('#routeOffset').textContent='';
   mode='';route=null;destination=null;guide=null;follow=false;done=false;arrivals=0;changes=false;undo=[];legLine=null;
-  layer.clearLayers();bar.replaceChildren();closePanel();layout();
+  layer.clearLayers();bar.replaceChildren();closePanel();layout();harbour.refresh();
  }
  function list(){
   if(mode==='direct')return directDetails();
@@ -1420,9 +1438,10 @@ const planner=(()=>{
   if(mode==='edit')return nameRoute();
   if(mode==='preview')end();
   if(!items)return showPanel('Routes','<p>Saved routes could not be read. Storage has been left unchanged.</p>');
-  showPanel('Routes',`<button id="newRoute" class="primary wide">＋ Plan a route</button>
+  showPanel('Routes',`<button id="routeHome" class="tile wide navrow"><div><strong>Home &amp; harbour</strong><small>Launch site · Return track · Fuel reserve</small></div><b>›</b></button><button id="newRoute" class="primary wide">＋ Plan a route</button>
    <div class="sectionLabel">Saved on this device · ${items.length}</div>
    ${items.map((r,i)=>`<button class="tile wide navrow" data-route="${i}"><div><strong>${escapeHtml(r.name)}</strong><small>${summary(r)}</small></div><b>›</b></button>`).join('')||'<p class="hint">Tap the chart to add points, or use your saved marks. Your routes will appear here.</p>'}`);
+  $('#routeHome').onclick=harbour.menu;
   $('#newRoute').onclick=()=>edit({name:'',points:[]});
   document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>preview(items[+b.dataset.route]));
  }
@@ -1587,6 +1606,7 @@ const planner=(()=>{
    const date=now.toDateString()===then.toDateString()?'':(then.getDate()+'/'+(then.getMonth()+1)+' ');
    eta=date+then.toTimeString().slice(0,5);
   }
+  if(ok&&(mode==='direct'?destination?.isHome:route?.homeGap!=null)){const estimate=harbour.calc(meters);eta=estimate.eta+(estimate.planned?'*':'')}
   if(ok&&start&&distance(start,to)>1){
    const radians=(bearingBetween(start,store.gps)-bearingBetween(start,to))*Math.PI/180;
    const signed=6371000*Math.asin(Math.sin(distance(start,store.gps)/6371000)*Math.sin(radians));
@@ -1603,9 +1623,9 @@ const planner=(()=>{
   route=r;mode='preview';closePanel();map.closePopup();
   bar.innerHTML='<button id="rBack">Tracks</button><button id="rDetail" class="routeSummary"><b>Return along track</b><small>'+summary(r)+'</small></button><button id="rStart" class="routeAction">Review</button>';
   layout();render();fit();
-  $('#rBack').onclick=()=>{end();trails.list()};
+  $('#rBack').onclick=()=>{end();if(r.homeGap!=null)harbour.menu();else trails.list()};
   $('#rDetail').onclick=$('#rStart').onclick=()=>{
-   showPanel('Return along track','<strong>'+escapeHtml(r.name)+'</strong><p>'+summary(r)+'</p><p>Start at the last recorded position (1) and follow the trail back to the original start (End). Check all segments, depths and hazards before proceeding. Nearby points advance in order with GPS. Use Next to change the target manually.</p>'+navHelp+'<button class="primary wide" id="rGo">Start return</button><button class="tile wide" id="rCancel">Cancel</button>');
+   showPanel('Return along track','<strong>'+escapeHtml(r.name)+'</strong><p>'+summary(r)+'</p>'+(r.homeGap!=null?'<p>Track ends '+dist(r.homeGap)+' from Home. No onward leg is added.</p>':'')+'<p>Start at the last recorded position (1) and follow the trail back to the original start (End). Check all segments, depths and hazards before proceeding. Nearby points advance in order with GPS. Use Next to change the target manually.</p>'+navHelp+'<button class="primary wide" id="rGo">Start return</button><button class="tile wide" id="rCancel">Cancel</button>');
    $('#rCancel').onclick=end;
    $('#rGo').onclick=()=>{target=0;auto=true;beginGuidance()};
   };
@@ -1642,9 +1662,10 @@ const planner=(()=>{
   if(mode!=='nav')return;
   const p=route.points[target],ok=fresh(),m=ok?distance(store.gps,p):0;
   const bearing=m<1?'—':brg(store.gps,p);
-  const title=done?'Route complete':('Point '+(target+1)+' / '+route.points.length+' · '+(ok?dist(m):'No fix'));
+  const title=done?(route.homeGap!=null?'Track end · '+dist(route.homeGap)+' from Home':'Route complete'):('Point '+(target+1)+' / '+route.points.length+' · '+(ok?dist(m):'No fix'));
   const label=done?'Tap Done to close':!ok?'Waiting for GPS':(accuracy>30?'Low accuracy · ±'+Math.round(accuracy)+' m':bearing+' · '+(route.back?'Track · ':'')+dist(m+remaining[target])+' left');
   if(done){if(!$('#navMetrics').hidden){$('#navMetrics').hidden=true;map.invalidateSize({animate:false,pan:false})}}else metrics(p,remaining[target],target?route.points[target-1]:null);
+  if(route.homeGap!=null)harbour.refresh();
   $('#rRead').innerHTML='<b class="selectedPoint">'+title+'</b><small>'+label+'</small>';
   $('#rFollow').textContent=follow?'Following':'Follow';
   $('#rFollow').setAttribute('aria-pressed',String(follow));
@@ -1655,7 +1676,8 @@ const planner=(()=>{
  function controls(){
   if(done){end();list();return}
   if(route.back){
-   showPanel('Returning along track',navHelp+'<button id="rFull" class="tile wide">Show full trail</button><button id="rManual" class="tile wide">'+(auto?'Switch to manual targets':'Advance automatically')+'</button>');
+   showPanel('Returning along track',(route.homeGap!=null?'<button class="tile wide" id="returnDetails">Home &amp; fuel details</button>':'')+navHelp+'<button id="rFull" class="tile wide">Show full trail</button><button id="rManual" class="tile wide">'+(auto?'Switch to manual targets':'Advance automatically')+'</button>');
+   if($('#returnDetails'))$('#returnDetails').onclick=harbour.menu;
    $('#rManual').onclick=()=>{auto=!auto;arrivals=0;closePanel()};
    $('#rFull').onclick=()=>{follow=false;closePanel();fit();refresh()};return;
   }
@@ -1672,7 +1694,7 @@ const planner=(()=>{
   if(mode==='direct'||mode==='nav'){fitFirstFix=false;follow=false;refresh()}
  }
  function navigateMark(m){
-  if(mode==='edit'||!store.marks.includes(m))return;
+  if(mode==='edit'||(!m.isHome&&!store.marks.includes(m)))return;
   if((mode==='nav'||mode==='direct'&&destination!==m)&&!confirm('Stop current guidance and navigate to '+markName(m)+'?'))return;
   end();map.closePopup();mode='direct';guidanceScreen(true);destination=m;follow=false;fitFirstFix=!fresh();
   bar.innerHTML='<button class="routeSummary" id="rRead" title="Mark guidance details"></button><button id="rFollow">Follow</button><button id="rStop">Stop</button>';
@@ -1689,6 +1711,7 @@ const planner=(()=>{
   refresh();
  }
  function directDetails(){
+  if(destination?.isHome)return harbour.menu();
   showPanel('Navigate to mark',`<div class="markCard">${markInfo(destination)}</div>
    ${navHelp}<p class="hint">The thin blue line marks the original course. The dashed line joins your GPS position to the mark. Bearing is degrees true. Check the path for land, depth and hazards.</p>
    <button id="dFit" class="tile wide">Show boat and destination</button>
@@ -1698,16 +1721,16 @@ const planner=(()=>{
  }
  function directRefresh(){
   const ll=[destination.lat,destination.lng],ok=fresh(),m=ok?distance(store.gps,ll):0;
-  metrics(ll);
+  metrics(ll);if(destination.isHome)harbour.refresh();
   if(!ok){if(guide)layer.removeLayer(guide);guide=null}
   else if(!guide)guide=L.polyline([store.gps,ll],{color:'#ffd166',weight:4,dashArray:'10 7',interactive:false}).addTo(layer);
   else guide.setLatLngs([store.gps,ll]);
   const text=!ok?'Waiting for GPS':accuracy>30?'Low GPS accuracy · ±'+Math.round(accuracy)+' m':(m<1?'At mark':brg(store.gps,ll))+' · '+dist(m);
-  $('#rRead').innerHTML='<b class="selectedPoint">⚑ '+escapeHtml(markName(destination))+'</b><small>'+text+'</small>';
+  $('#rRead').innerHTML='<b class="selectedPoint">'+(destination.isHome?'⌂ ':'⚑ ')+escapeHtml(markName(destination))+'</b><small>'+text+'</small>';
   $('#rFollow').textContent=follow?'Following':'Follow';$('#rFollow').setAttribute('aria-pressed',String(follow));
  }
  function markChanged(old,next){
-  if(mode!=='direct'||old&&destination!==old)return;
+  if(mode!=='direct'||destination?.isHome||old&&destination!==old)return;
   if(!next){end();return}
   if(referenceLine)layer.removeLayer(referenceLine);referenceLine=null;origin=null;destination=next;refresh();
  }
@@ -1741,7 +1764,17 @@ const planner=(()=>{
    }
    refresh();
   },2000);
- return {retrace,list,position,add,refresh,navigateMark,pauseFollow,markChanged,directTo:m=>mode==='direct'&&destination===m,editing:()=>mode==='edit',busy:()=>!!mode};
+ function homeState(){
+  const ok=fresh()&&accuracy<=30;
+  if(mode==='direct'&&destination?.isHome)return {track:false,m:ok?distance(store.gps,[destination.lat,destination.lng]):null};
+  if(mode==='nav'&&route?.homeGap!=null&&!done)return {track:true,gap:route.homeGap,m:ok?distance(store.gps,route.points[target])+remaining[target]:null};
+  return null;
+ }
+ function fitHome(){
+  if(mode==='direct')directFit();
+  else if(route){follow=false;fit();refresh()}
+ }
+ return {homeState,stopHome:end,fitHome,retrace,list,position,add,refresh,navigateMark,pauseFollow,markChanged,directTo:m=>mode==='direct'&&destination===m,editing:()=>mode==='edit',busy:()=>!!mode};
 })();
 
 function exportMarks(){let fc={type:'FeatureCollection',features:store.marks.map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lng,m.lat]},properties:{kind:m.kind,name:m.name,time:m.time}}))};download('cape-nav-waypoints.geojson',JSON.stringify(fc,null,2),'application/geo+json')}
@@ -1896,7 +1929,7 @@ const trails=(()=>{
    show(null);planner.retrace({name:r.name,points,back:true,color:r.color});
   };
  }
- return {record,toggle,list,all:async()=>{await flush();return transact()},merge:rs=>transact(s=>{for(const r of rs)s.add(r)})};
+ return {current:()=>active,record,toggle,list,all:async()=>{await flush();return transact()},merge:rs=>transact(s=>{for(const r of rs)s.add(r)})};
 })();
 $('#track').onclick=trails.toggle;
 let zoomTarget=null;
@@ -2532,7 +2565,7 @@ const tripLog=(()=>{
  return {menu,mark,tracking,fix,history,valid,key};
 })();
 
-if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';positionStamp=pos.timestamp;positionAccuracy=c.accuracy;displayPosition();$('#sog').textContent=Number.isFinite(c.speed)&&c.speed>=0?convertSpeed(store.sogKnots).toFixed(1):'—';$('#speedUnit').textContent=currentSpeedUnit();updateBoat(pos);planner.position(pos);chartKit.drawRings();tripLog.fix(pos);if(store.tracking)trails.record(pos);updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{planner.position(null);chartKit.drawRings();store.course=null;courseAnchor=null;clearVector();$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
+if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';positionStamp=pos.timestamp;positionAccuracy=c.accuracy;displayPosition();$('#sog').textContent=Number.isFinite(c.speed)&&c.speed>=0?convertSpeed(store.sogKnots).toFixed(1):'—';$('#speedUnit').textContent=currentSpeedUnit();updateBoat(pos);planner.position(pos);harbour.refresh();chartKit.drawRings();tripLog.fix(pos);if(store.tracking)trails.record(pos);updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{planner.position(null);chartKit.drawRings();store.course=null;courseAnchor=null;clearVector();$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
 applyPalette();
 // Ocean samples are separate from chart storage. Only an explicit download uses the network.
@@ -4022,12 +4055,180 @@ function weatherPanel(){
   finally{button.disabled=false}
  };
 }
+const harbour=(()=>{
+ const key='cape_home_v1',settingsKey='cape_return_fuel',levelKey='cape_fuel_reading';
+ const valid=h=>h&&typeof h.name==='string'&&h.name.trim().length>0&&h.name.length<=70&&Number.isFinite(h.lat)&&Math.abs(h.lat)<=85&&Number.isFinite(h.lng)&&Math.abs(h.lng)<=180;
+ const validSettings=v=>v&&['rate','reserve','speed'].every(k=>v[k]===null||Number.isFinite(v[k])&&v[k]>=0&&v[k]<=100000);
+ let site=null,marker=null,cfg={rate:null,reserve:null,speed:null},reading=null;
+ const icon='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11L12 2l10 9M5 9v12h5v-7h4v7h5V9"/></svg>';
+ const button=$('#goHome'),strip=$('#homeStrip');
+ button.innerHTML=icon;
+ try{
+  const h=JSON.parse(localStorage.getItem(key)),v=JSON.parse(localStorage.getItem(settingsKey)),r=JSON.parse(sessionStorage.getItem(levelKey));
+  if(valid(h))site=h;
+  if(validSettings(v))cfg=v;
+  if(r&&[r.litres,r.at,r.rate].every(Number.isFinite))reading=r;
+ }catch{}
+ const good=()=>store.gps&&positionStamp>0&&Date.now()-positionStamp<15000&&positionAccuracy<=30;
+ const dist=m=>formatDistance(m/1852);
+ const between=(a,b)=>L.latLng(a).distanceTo(b);
+ const fuelRate=()=>cfg.rate||Number(localStorage.cape_burn)||0;
+ const litres=n=>n.toFixed(1)+' L';
+ const time=t=>new Date(t).toTimeString().slice(0,5);
+ const homePoint=()=>site?[site.lat,site.lng]:null;
+ function calc(m){
+  const live=Number.isFinite(store.sogKnots)&&store.sogKnots>=.5;
+  const knots=live?store.sogKnots:cfg.speed;
+  const hours=m==null?null:m<1?0:knots>0?m/1852/knots:null;
+  const rate=fuelRate(),need=hours!==null&&rate>0?hours*rate:null;
+  const left=reading&&reading.rate===rate&&Date.now()>=reading.at?Math.max(0,reading.litres-(Date.now()-reading.at)*rate/3600000):null;
+  const after=need!==null&&left!==null?left-need:null;
+  const alert=after!==null&&after<0?'Estimated fuel shortfall · '+litres(-after):
+   cfg.reserve!==null&&left!==null&&left<=cfg.reserve?'At or below fuel reserve':
+   after!==null&&cfg.reserve!==null&&after<=cfg.reserve?'Reserve warning · '+litres(after)+' on arrival':'';
+  const then=hours===null?null:Date.now()+hours*3600000;
+  const eta=then===null?'—':(new Date(then).toDateString()===new Date().toDateString()?'':new Date(then).getDate()+'/'+(new Date(then).getMonth()+1)+' ')+time(then);
+  return {alert,eta,need,left,after,planned:!live&&!!knots};
+ }
+ function place(){
+  if(marker)map.removeLayer(marker);
+  marker=null;
+  button.title=site?'Go Home · direct to '+site.name:'Set launch site';
+  button.setAttribute('aria-label',button.title);
+  if(!site)return;
+  marker=L.marker(homePoint(),{title:'Home · '+site.name,icon:L.divIcon({className:'harbourPin',html:'<span>'+icon+'</span>',iconSize:[32,32],iconAnchor:[16,16]}),zIndexOffset:480}).addTo(map);
+  marker.on('click',menu);
+ }
+ function refresh(){
+  const nav=planner.homeState();
+  const direct=site&&good()?between(store.gps,homePoint()):null;
+  const m=nav?nav.m:direct,c=calc(m);
+  button.classList.toggle('fuelAlert',!!site&&!!c.alert);
+  const text=nav?(nav.track?'Track end · '+dist(nav.gap)+' from Home':'Direct · check hazards')+'  ·  '+(c.need===null?'Fuel —':'Est. '+litres(c.need))+(c.planned?' at planned speed':''):'';
+  const line=nav||site&&c.alert;
+  const hidden=!line;
+  strip.classList.toggle('fuelAlert',!!c.alert);
+  strip.textContent=c.alert?(text?text+' · ': 'Home · ')+c.alert:text;
+  if(strip.hidden!==hidden){strip.hidden=hidden;map.invalidateSize({animate:false})}
+  const display=$('#returnStats');
+  if(!display||!$('#menu').classList.contains('open'))return;
+  const info=[['Distance',m===null?'—':dist(m)],['ETA · local',c.eta],['Est. return fuel',c.need===null?'—':litres(c.need)],['Est. on arrival',c.after===null?'—':litres(c.after)]];
+  display.innerHTML=info.map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('');
+  $('#fuelNotice').textContent=c.alert;
+  $('#fuelNotice').hidden=!c.alert;
+  $('#homeBasis').textContent=(nav?.track?'Reversed trail to its end · '+dist(nav.gap)+' from Home. ':'Straight-line estimate. ')+(m===null?'Waiting for an accurate GPS fix.':c.planned?'Using planned speed of '+cfg.speed+' kn.':store.sogKnots>=.5?'Using current speed over ground.':'Set planned speed for estimates while stopped.')+(c.left!==null?' Estimated onboard '+litres(c.left)+' from reading at '+time(reading.at)+'.':'');
+ }
+ function pointForm(initial,source){
+  if(planner.homeState())return toast('Stop return guidance before changing Home.');
+  let ref=initial;
+  const marks=store.marks.map((m,i)=>'<option value="'+i+'">'+escapeHtml(markName(m))+'</option>').join('');
+  showPanel('Save launch site',`<label for="homeName">Name</label><input id="homeName" maxlength="70" value="${escapeHtml(site?.name||'Home')}">
+  <label for="homeSource">Position</label><select id="homeSource">${initial?'<option value="selected">'+escapeHtml(source)+'</option>':''}<option value="centre">Chart centre</option><option value="gps">Current GPS fix</option>${marks?'<optgroup label="Saved marks">'+marks+'</optgroup>':''}</select>
+  <div class="displayGrid"><label>Latitude<input id="homeLat" type="number" step="any" min="-85" max="85"></label><label>Longitude<input id="homeLng" type="number" step="any" min="-180" max="180"></label></div>
+  <p class="hint">Use decimal degrees. South and west are negative. Check the position before saving. You can also long-press the launch point on the chart.</p>
+  <button class="primary wide" id="homeSave">${site?'Replace launch site':'Save Home'}</button>`);
+  function fill(){
+   const k=$('#homeSource').value;
+   const ll=k==='selected'?ref:k==='centre'?map.getCenter().wrap():k==='gps'?good()?L.latLng(store.gps):null:store.marks[+k];
+   $('#homeLat').value=ll?ll.lat.toFixed(7):'';$('#homeLng').value=ll?ll.lng.toFixed(7):'';
+   if(!ll)toast('Waiting for a recent GPS fix within 30 m. Choose GPS again to retry.');
+  }
+  $('#homeSource').onchange=fill;fill();
+  $('#homeSave').onclick=()=>{
+   const v={name:$('#homeName').value.trim(),lat:$('#homeLat').valueAsNumber,lng:$('#homeLng').valueAsNumber};
+   if(!valid(v))return toast('Enter a name and valid coordinates.');
+   try{localStorage.setItem(key,JSON.stringify(v))}catch{return toast('Could not save Home')}
+   site=v;place();menu();toast('Launch site saved');
+  };
+ }
+ function go(){
+  if(!site)return pointForm(null);
+  if(planner.homeState())return menu();
+  if(planner.busy())return toast('Close your active route or guidance before going Home.');
+  planner.navigateMark({...site,kind:'Home',isHome:true});
+  refresh();
+ }
+ function fuelForm(){
+  const rate=fuelRate();
+  showPanel('Return fuel & reserve',`<label for="hrRate">Return burn rate · L/h</label>
+  <input type="number" min="0" step="any" id="hrRate" value="${cfg.rate??''}" placeholder="${Number(localStorage.cape_burn)>0?'Trip rate · '+Number(localStorage.cape_burn)+' L/h':'Enter your average L/h'}">
+  <label for="hrSpeed">Planned speed · knots</label><input type="number" id="hrSpeed" min="0" step="any" value="${cfg.speed??''}" placeholder="Used when stopped">
+  <label for="hrReserve">Reserve warning · litres</label><input type="number" id="hrReserve" min="0" step="any" value="${cfg.reserve??''}" placeholder="Blank disables reserve warning">
+  <label for="hrFuel">Fuel onboard now · litres</label><input type="number" id="hrFuel" min="0" step="any" placeholder="Enter a fresh reading">
+  <p class="hint">Starting with your reading, Cape Nav subtracts the burn rate continuously, including stops. Re-enter actual fuel after stops, refuelling or rate changes. The reading lasts for this browser session. This is an estimate, not a tank sensor. Reserve alerts are visual.</p>
+  <button class="primary wide" id="hrSave">Save fuel settings</button><button class="tile wide" id="hrCancel">Cancel</button>`);
+  $('#hrCancel').onclick=menu;
+  $('#hrSave').onclick=()=>{
+   const nums=['hrRate','hrSpeed','hrReserve','hrFuel'].map(id=>{const x=$('#'+id);return !x.validity.valid?NaN:x.value===''?null:x.valueAsNumber});
+   const [burn,speed,reserve,fuel]=nums;
+   if(nums.some(n=>n!==null&&(!Number.isFinite(n)||n<0||n>100000))||burn===0||speed===0)return toast('Check the numbers. Use positive speed and burn rate, or leave blank.');
+   const actual=burn||Number(localStorage.cape_burn)||0;
+   if((fuel!==null||reserve!==null)&&!actual)return toast('Enter a burn rate first.');
+   const data={rate:burn,speed,reserve};
+   try{
+    localStorage.setItem(settingsKey,JSON.stringify(data));cfg=data;
+    if(fuel!==null)reading={litres:fuel,rate:actual,at:Date.now()};
+    else if(rate!==actual||reading?.rate!==actual)reading=null;
+    sessionStorage.setItem(levelKey,JSON.stringify(reading));
+   }catch{return toast('Unable to save fuel settings')}
+   menu();
+  };
+ }
+ async function chooseTrack(){
+  if(!site)return;
+  if(planner.busy()&&!planner.homeState())return toast('Close active guidance before selecting a track.');
+  const current=trails.current();
+  let records=[];
+  try{records=await trails.all()}catch{if(!current)return toast('Unable to open saved tracks')}
+  records=records.filter(r=>r.points.length>=2&&r.id!==current?.id).sort((a,b)=>b.created-a.created);
+  if(current?.points.length>=2)records.unshift(current);
+  showPanel('Return along track',`<p class="hint">Review the track in reverse. Distances below show gaps to the recorded ends. No unrecorded leg to the launch site is added. A live track uses a snapshot and keeps recording.</p>
+   ${records.map((r,i)=>'<button class="tile wide homeTrack" data-home-track="'+i+'"><strong>'+escapeHtml(r.name)+(r===current?' · Live':'')+'</strong><small>Finish '+dist(between(r.points[0],homePoint()))+' from Home'+(good()?' · Join '+dist(between(store.gps,r.points.at(-1)))+' away':'')+'</small></button>').join('')||'<p>No track with two positions yet. Start Track on the chart or import a GPX in Tools → Tracks.</p>'}
+   <button class="tile wide" id="backHome">Back to Home</button>`);
+  $('#backHome').onclick=menu;
+  document.querySelectorAll('[data-home-track]').forEach(b=>b.onclick=()=>{
+   const r=records[+b.dataset.homeTrack],points=r.points.map(p=>[p.lat,p.lng]).reverse().filter((v,i,a)=>!i||!L.latLng(v).equals(a[i-1]));
+   if(points.length<2)return toast('Choose a track with two distinct positions.');
+   if(planner.homeState())planner.stopHome();
+   planner.retrace({name:r.name,points,back:true,color:r.color,homeGap:between(points.at(-1),homePoint())});
+  });
+ }
+ function menu(){
+  if(!site)return pointForm(null);
+  const nav=planner.homeState();
+  showPanel('Home & harbour',`<div class="homeTitle">${icon}<div><strong>${escapeHtml(site.name)}</strong><small>${coordsText(site.lat,site.lng)}</small></div></div>
+  <div id="returnStats" class="tripStats"></div><p id="fuelNotice" role="status" hidden></p><p id="homeBasis" class="hint"></p>
+  <p class="hint">Check the chart, depths and hazards. Direct guidance does not route around land. Actual fuel use changes with conditions.</p>
+  <button class="primary wide" id="homeStart">${nav?'Show boat and destination':'Go Home · direct'}</button>
+  ${nav?.track?'':'<button class="tile wide" id="homeTrack">'+(nav?'Switch to outbound track…':'Return along outbound track')+'</button>'}
+  <button class="tile wide" id="homeFuel">Fuel & reserve settings</button>
+  ${nav?'<button class="tile wide warn" id="homeStop">Stop guidance</button>':'<div class="grid"><button class="tile" id="viewHome">Show Home</button><button class="tile" id="editHome">Change site</button></div><button class="tile wide warn" id="clearHome">Remove launch site</button>'}`);
+  $('#homeStart').onclick=()=>{if(nav){closePanel();planner.fitHome()}else go()};
+  $('#homeFuel').onclick=fuelForm;
+  if($('#homeTrack'))$('#homeTrack').onclick=chooseTrack;
+  if(nav)$('#homeStop').onclick=()=>{planner.stopHome();refresh()};
+  else{
+
+   $('#editHome').onclick=()=>pointForm(site,'Saved launch site');
+   $('#viewHome').onclick=()=>{closePanel();map.setView(homePoint(),Math.min(15,map.getMaxZoom()))};
+   $('#clearHome').onclick=e=>{
+    if(!e.target.dataset.ok){e.target.dataset.ok='1';e.target.textContent='Tap again to remove Home';return}
+    localStorage.removeItem(key);site=null;place();refresh();closePanel();
+   };
+  }
+  refresh();
+ }
+ button.onclick=go;strip.onclick=menu;place();setInterval(refresh,2000);
+ return {menu,pointForm,refresh,calc,valid,validSettings,settingsKey,key,get:()=>site};
+})();
+
 const prefsForBackup={
  wcp_theme:Object.keys(palettes),wcp_palette:Object.keys(palettes),wcp_dark_chart:['on','off'],wcp_coordinates:['dms','ddm','dd'],
  wcp_unit_distance:['nm','km','mi'],wcp_unit_speed:['kn','kmh','mph'],wcp_unit_depth:['m','ft'],wcp_vector_hours:['0','0.5','1','2','3','6'],
  cape_marks_visible:['on','off'],cape_trails_visible:['on','off'],cape_orientation:['course','north']
 };
 function validPref(k,v){
+ if(k===harbour.settingsKey){try{return typeof v==='string'&&harbour.validSettings(JSON.parse(v))}catch{return false}}
  if(k==='cape_burn')return typeof v==='string'&&Number.isFinite(+v)&&+v>=0;
  if(k==='cape_trip_link')return v==='on'||v==='off';
  if(k===chartKit.key){try{return typeof v==='string'&&chartKit.valid(JSON.parse(v))}catch{return false}}
@@ -4039,7 +4240,7 @@ async function backupSave(){
   const tracks=await trails.all();
   const routes=JSON.parse(localStorage.wcp_routes_v1||'[]');
   const trips=tripLog.history();
-  download('Cape-Nav-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'Cape Nav 1',marks:store.marks,routes,tracks,trips,prefs}),'application/json');
+  download('Cape-Nav-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'Cape Nav 1',marks:store.marks,routes,tracks,trips,prefs,home:harbour.get()}),'application/json');
  }catch{toast('Backup failed. Check device storage.')}
 }
 async function backupLoad(file){
@@ -4056,18 +4257,21 @@ async function backupLoad(file){
   check(b.tracks.every(r=>typeof r.name==='string'&&typeof r.id==='string'&&/^#[a-f0-9]{6}$/i.test(r.color)&&Array.isArray(r.points)&&r.points.length&&r.points.every(point)));
   const routes=JSON.parse(localStorage.wcp_routes_v1||'[]'),tracks=await trails.all();
   const fresh=(items,old,key)=>{const seen=new Set(old.map(key));return items.filter(r=>{const id=key(r);if(seen.has(id))return false;seen.add(id);return true})};
+  if(b.home!=null)check(harbour.valid(b.home));
+  const restoreHome=b.home&&!harbour.get();
   const savedTrips=tripLog.history();
   check(b.trips===undefined||(Array.isArray(b.trips)&&b.trips.every(tripLog.valid)));
   const newTrips=fresh(b.trips||[],savedTrips,r=>r.id);
   const ms=fresh(b.marks,store.marks,m=>JSON.stringify([m.lat,m.lng,m.time,m.name,m.kind]));
   const rs=fresh(b.routes,routes,r=>r.id).map(({id,name,points})=>({id,name,points:points.map(([x,y])=>[x,y])}));
   const ts=fresh(b.tracks,tracks,r=>r.id);
-  showPanel('Restore backup',`<p>Add ${ms.length} marks, ${rs.length} routes , ${ts.length} tracks and ${newTrips.length} trips. Existing routes and tracks with matching IDs stay unchanged.</p><label><input type="checkbox" id="usePrefs"> Also restore preferences</label><p>Restoring reopens Cape Nav.</p><button class="primary wide" id="restoreGo">Merge and reopen</button><button class="tile wide" id="restoreCancel">Cancel</button>`);
+  showPanel('Restore backup',`<p>Add ${ms.length} marks, ${rs.length} routes , ${ts.length} tracks and ${newTrips.length} trips. ${restoreHome?'Restore the saved launch site. ':''}Existing Home, routes and tracks with matching IDs stay unchanged.</p><label><input type="checkbox" id="usePrefs"> Also restore preferences</label><p>Restoring reopens Cape Nav.</p><button class="primary wide" id="restoreGo">Merge and reopen</button><button class="tile wide" id="restoreCancel">Cancel</button>`);
   $('#restoreCancel').onclick=settings;
   $('#restoreGo').onclick=async e=>{
    e.target.disabled=true;
    const prefs=$('#usePrefs').checked?Object.entries(b.prefs||{}).filter(([k,v])=>validPref(k,v)):[];
    const changes=[[tripLog.key,JSON.stringify([...savedTrips,...newTrips].sort((a,b)=>b.start-a.start))],['wcp_marks',JSON.stringify([...store.marks,...ms])],['wcp_routes_v1',JSON.stringify([...routes,...rs])],...prefs];
+   if(restoreHome)changes.push([harbour.key,JSON.stringify(b.home)]);
    const previous=changes.map(([k])=>[k,localStorage.getItem(k)]);
    try{
     for(const [k,v] of changes)localStorage.setItem(k,v);
@@ -4087,11 +4291,11 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='10.4.1')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.4.1 ready offline');
+  if(e.data.version!=='10.5.0')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.5.0 ready offline');
  });
  sw.addEventListener('controllerchange',check);
- const register=()=>sw.register('./sw.js?cape-nav=1041',{updateViaCache:'none'}).then(check).catch(()=>{});
+ const register=()=>sw.register('./sw.js?cape-nav=1050',{updateViaCache:'none'}).then(check).catch(()=>{});
  if(navigator.onLine===false&&sw.controller){
   check();window.addEventListener('online',register,{once:true});
  }else register();

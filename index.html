@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.7.1</title>
+<title>WestCoast Plotter 9.7.2</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -231,6 +231,8 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
 #lighting #inkOptions small{margin:8px 0}
 html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
 @media(max-width:360px){.markLine .mini{padding:5px;font-size:10px}.markLine small{font-size:10px}}
+#toast:has(#undoMark){bottom:8px;padding:3px 5px 3px 12px;font-size:13px}
+#undoMark{pointer-events:auto;min-height:40px;margin-left:10px;padding:0 12px;border:0;border-radius:7px;background:var(--panel2);color:var(--accent);font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -295,7 +297,18 @@ const palettes={
  'Amber':{bg:'#160e02',panel:'#241704',panel2:'#392609',line:'#8a5b18',txt:'#fff2d6',muted:'#d4b77e',accent:'#ffb52e',danger:'#ff684d',top:'#100a01',nav:'#100a01',surface:'#1b1102',toolbg:'rgba(21,13,2,.96)',infobg:'rgba(17,10,1,.96)',mapbg:'#201504',popup:'#241704',hue:'5deg',sat:'4.5',bright:'.62',swatch:'#ffb52e'},
  'Classic Marine':{bg:'#071522',panel:'#0c2235',panel2:'#102b41',line:'#24465e',txt:'#e8f3fa',muted:'#9bb4c6',accent:'#25b9d4',danger:'#ff625d',top:'#061321',nav:'#061321',surface:'#071725',toolbg:'rgba(7,23,37,.94)',infobg:'rgba(5,19,31,.94)',mapbg:'#0a2031',popup:'#0b2235',hue:'160deg',sat:'2.2',bright:'.78',swatch:'#25b9d4'}
 };
-function toast(t){let e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2400)}
+let toastTimer;
+function toast(t,undo){
+ const e=$('#toast');
+ clearTimeout(toastTimer);
+ e.textContent=t;
+ if(undo){
+  const b=document.createElement('button');
+  b.id='undoMark';b.type='button';b.textContent='Undo';b.onclick=undo;e.append(b);
+ }
+ e.style.display='block';
+ toastTimer=setTimeout(()=>{e.style.display='none';e.replaceChildren()},undo?5000:2400);
+}
 
 const markIcons={Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',Waypoint:'📍',MOB:'🆘'};
 function markerIcon(kind){return L.divIcon({html:`<span class="marker-icon">${markIcons[kind]||'📍'}</span>`,className:'',iconSize:[30,30],iconAnchor:[15,15]})}
@@ -314,12 +327,22 @@ function replaceMarks(next){
  store.marks=next;map.closePopup();renderMapMarkers();return true;
 }
 function deleteMark(m,fromList=false){
- if(!store.marks.includes(m))return;
- if(!confirm('Delete '+markName(m)+'?'+(planner.directTo(m)?' This stops navigation to this mark.':'')+' Saved routes stay unchanged.'))return;
+ const index=store.marks.indexOf(m);
+ if(index<0)return;
+ const query=$('#markFind')?.value||'',scroll=$('#menu').scrollTop;
+ const navigating=planner.directTo(m);
  if(!replaceMarks(store.marks.filter(a=>a!==m)))return;
  planner.markChanged(m,null);
- if(fromList)renderMarks($('#markFind')?.value||'',$('#menu').scrollTop);
- toast('Mark deleted');
+ if(fromList)renderMarks(query,scroll);
+ toast(navigating?'Mark deleted · Guidance stopped':'Mark deleted',()=>{
+  if(store.marks.includes(m))return;
+  const next=store.marks.slice();next.splice(index,0,m);
+  if(!replaceMarks(next))return;
+  if($('#menu').classList.contains('open')&&$('#paneltitle').textContent.startsWith('Marks · ')){
+   renderMarks($('#markFind')?.value??query,$('#menu').scrollTop||scroll);
+  }
+  toast('Mark restored');
+ });
 }
 function editMark(m){
  map.closePopup();
@@ -523,7 +546,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.7.1',`
+function settings(){showPanel('Plotter setup · 9.7.2',`
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>

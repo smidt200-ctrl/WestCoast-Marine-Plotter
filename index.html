@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.6.4</title>
+<title>WestCoast Plotter 9.7.0</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -125,6 +125,83 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
 #pickBox [data-edge=ne],#pickBox [data-edge=sw]{cursor:nesw-resize}
 #pickBox output{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;background:#071522e8;padding:5px 7px;font-size:12px;max-width:100%;border-radius:7px;pointer-events:none}
 #pickActions button{touch-action:manipulation}
+.panel{padding:16px;overscroll-behavior:contain}
+.panel h2{letter-spacing:.01em;line-height:32px;margin-bottom:12px}
+.panel h3{font-size:14px;margin:18px 0 8px}
+.panel button{cursor:pointer;min-height:40px}
+.panel .close{min-width:40px;font-size:16px}
+.panel small,.hint{color:var(--muted);font-size:12px;line-height:1.5}
+.panel .sectionLabel{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.panel .warn{color:#ff9d91;background:#341615;border-color:#7c3535}
+.panel details:not(#oldThemes){border-top:1px solid var(--line);margin-top:12px}
+.panel summary{padding:14px 0;cursor:pointer;font-weight:600}
+.panel .navrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px}
+.navrow>div{min-width:0;overflow-wrap:anywhere}
+.navrow>b{color:var(--accent);font-size:20px}
+.panel .unitrow{display:flex;align-items:center;gap:12px;color:var(--txt);font-size:13px}
+.unitrow select{width:60%;margin:5px 0 5px auto}
+#toast{white-space:normal;max-width:90%;width:max-content;text-align:center}
+#routeBar{display:none}
+#app.planning .bottom,#app.planning .hud.righttools,#app.planning #measure,#app.planning .info,#app.planning .scale,#app.planning #oceanBadge,#app.planning #clearMeasurement{display:none}
+#app.planning .lefttools{flex-direction:row}
+#app.planning .lefttools button{min-width:44px}
+#app.planning .lefttools .sub{display:none}
+#app.planning .top .brand,#app.planning .top .status{display:none}
+#planHeader{display:none}
+#app.planning #planHeader{display:flex;flex:1;align-items:center;justify-content:space-between;gap:8px}
+#planHeader strong{display:block;font-size:14px}
+#planHeader small{color:var(--muted);font-size:11px}
+#routeBar{flex-shrink:0;background:var(--top);padding:7px 9px;border-top:1px solid var(--line);z-index:805;gap:6px;align-items:center;justify-content:center}
+#app:not(.picking) #routeBar.live{display:flex}
+#routeBar button,#planHeader button{background:var(--panel2);color:var(--txt);min-height:42px;padding:7px 10px;font-weight:650;border-radius:9px;border:1px solid var(--line);cursor:pointer}
+#routeBar .routeAction,#planHeader .routeAction{background:var(--accent);color:#06121b;border-color:transparent}
+#routeBar button:disabled{opacity:.45}
+#routeBar .routeSummary{flex:1;min-width:0;max-width:500px;text-align:left;line-height:1.35}
+.routeSummary b,.routeSummary small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.routeSummary small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+#routeBar .selectedPoint{color:#ffd166}
+.routeDot{display:grid;place-items:center;background:#092032;color:#fff;font:700 13px system-ui;border:2px solid #53d7f4;border-radius:50%;box-shadow:0 1px 5px #0009}
+.routeDot.target{color:#101b28;background:#ffd166;border-color:#fff}
+.routeDot.past{border-color:#9dbcbd;background:#243440}
+.routeDot.editable{cursor:grab}
+#routeBar .stats{display:flex;gap:14px;align-items:center;justify-content:space-around;flex:1;max-width:580px;font-variant-numeric:tabular-nums}
+.stats span{font-size:10px;color:var(--muted);white-space:nowrap}
+.stats b{display:block;color:var(--txt);font-size:14px}
+.leg{display:flex;gap:10px;align-items:center;line-height:1.45;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.leg b{color:var(--accent);min-width:22px}.leg small{margin-left:auto;text-align:right}
+#routeName{font-size:16px}
+#app.planning #map .leaflet-marker-pane>.leaflet-marker-icon:not(.routeDot){pointer-events:none!important}
+#app.planning #map{cursor:crosshair}
+#app.planning .top,#app.guiding .top{flex-shrink:0}
+#app.guiding .scale{display:none}
+@media(max-width:560px){
+ #routeBar{gap:4px;padding:6px}
+ #routeBar button{font-size:12px;padding:6px 8px}
+ #routeBar .stats{gap:6px}
+ #routeBar .stats b{font-size:12px}
+ .panel{inset:4% 3%}
+ .top{gap:5px;padding:0 8px}.status{gap:6px;font-size:10px}
+}
+@media(max-height:510px){
+ .panel{inset:4% 6%}
+ #app.guiding .info{display:none}
+ #app.guiding .tool{min-height:36px;padding:3px 7px}
+ #app.guiding .tool .sub{font-size:8px}
+ #app.guiding .bottom{height:48px}
+ #app.guiding .top{height:38px}
+ #app.guiding .lefttools,#app.guiding .righttools{gap:4px;top:6px}
+ #app.guiding .lefttools{flex-flow:row wrap;width:106px}
+ #app.guiding .lefttools button{width:46px;min-width:0;padding:1px}
+ #app.guiding .lefttools .sub{font-size:7px}
+}
+@media(max-height:390px){#app.guiding .top{display:none}}
+
+#routeOffset:not(:empty){font-size:12px;color:var(--accent);margin:3px 0}
+#app.guiding #routeOffset:not(:empty)+.small{display:none}
+.panel h2{overflow-wrap:anywhere}
+#app.guiding #oceanBadge{max-width:210px}
+@media(max-height:510px){#app.guiding #oceanBadge{left:5px;bottom:4px;transform:none;font-size:9px;min-width:130px}}
+@media(max-width:360px){#routeBar button{padding:6px 5px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -142,14 +219,14 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">WESTCOAST <small>MARINE PLOTTER</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">WESTCOAST <small>MARINE PLOTTER</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
   <div id="map"></div>
 <div id="pickSurface"><div id="pickBox"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i><output id="pickSize"></output></div></div>
   <button type="button" class="tool" id="clearMeasurement" hidden>Cancel measurement</button>
   <div class="hud lefttools">
    <button class="tool" id="zoomIn">＋<span class="sub">ZOOM IN</span></button><button class="tool" id="zoomOut">－<span class="sub">ZOOM OUT</span></button>
-   <button class="tool" id="locate">◎<span class="sub">MY GPS</span></button>
+   <button class="tool" id="locate" aria-label="Centre on my GPS position">◎<span class="sub">MY GPS</span></button>
    <button class="tool" id="measure">↔<span class="sub">MEASURE</span></button>
   </div>
   <div class="hud righttools">
@@ -157,12 +234,12 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
    <button class="tool" id="mark">⚑<span class="sub">MARK</span></button>
    <button class="tool" id="track">●<span class="sub">TRACK</span></button>
   </div>
-  <div class="hud info"><div class="small">SPEED OVER GROUND</div><div class="big"><span id="sog">0.0</span> <span id="speedUnit" style="font-size:11px">kn</span></div><div class="small">POSITION <span id="coords">GPS unavailable</span></div></div>
+  <div class="hud info"><div class="small">SPEED OVER GROUND</div><div class="big"><span id="sog">0.0</span> <span id="speedUnit" style="font-size:11px">kn</span></div><div id="routeOffset"></div><div class="small">POSITION <span id="coords">GPS unavailable</span></div></div>
   <div class="hud scale" id="scale">OFFLINE CHART</div>
   <button type="button" id="oceanBadge" aria-label="Ocean forecast settings" hidden></button><div id="toast"></div>
   <section class="panel" id="menu"><button class="close" data-close>✕</button><h2 id="paneltitle">Plotter menu</h2><div id="panelbody"></div></section>
  </main>
- <div id="pickActions"><button class="tile" id="pickCancel">Cancel</button><button class="tile" id="pickReset">Reset</button><button class="primary" id="pickGo">Download · 48 h</button></div><nav class="bottom">
+ <div id="routeBar"></div><div id="pickActions"><button class="tile" id="pickCancel">Cancel</button><button class="tile" id="pickReset">Reset</button><button class="primary" id="pickGo">Download · 48 h</button></div><nav class="bottom">
   <button class="navbtn active" data-page="chart"><b>⌖</b>CHART</button><button class="navbtn" data-page="waypoints"><b>⚑</b>MARKS</button><button class="navbtn" data-page="routes"><b>⌁</b>ROUTES</button><button id="oQuick" type="button" hidden><span>Show</span>ocean</button><button class="navbtn" data-page="tools"><b>▦</b>TOOLS</button><button class="navbtn" data-page="settings"><b>⚙</b>SETUP</button>
  </nav>
 </div>
@@ -208,13 +285,15 @@ function addMarker(latlng,kind='Waypoint',name=''){
  store.marks.push(m);save();renderMapMarkers();toast(kind+' saved');
 }
 function showPanel(title,html){$('#menu').scrollTop=0;$('#paneltitle').textContent=title;$('#panelbody').innerHTML=html;$('#menu').classList.add('open')}
-function closePanel(){$('#menu').classList.remove('open')}
+function closePanel(){$('#menu').classList.remove('open');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page==='chart'))}
 const map=L.map('map',{
  zoomControl:false,attributionControl:false,center:[-33.05,17.95],zoom:8,preferCanvas:true,
  zoomAnimation:true,fadeAnimation:false,markerZoomAnimation:true,
  inertia:true,zoomSnap:1,zoomDelta:1,wheelDebounceTime:40,wheelPxPerZoomLevel:80
 });
 store.map=map;
+const gpsPane=map.createPane('gpsPane');
+gpsPane.style.zIndex='630';gpsPane.style.pointerEvents='none';
 markLayer=L.layerGroup().addTo(map);
 store.vectorLayer=L.layerGroup().addTo(map);
 store.measureLayer=L.layerGroup().addTo(map);
@@ -248,8 +327,9 @@ function setVectorHours(value){
 }
 
 const fallback=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,opacity:.72,attribution:'© OpenStreetMap'}).addTo(map);
-map.on('contextmenu',e=>markerMenu(e.latlng));
+map.on('contextmenu',e=>{if(!planner.editing())markerMenu(e.latlng)});
 map.on('click',e=>{
+ if(planner.editing()){planner.add(e.latlng);return}
  if(!store.measure){ocean.inspect(e.latlng);return;}
  if(store.measurePts.length===0){
   store.measurePts=[e.latlng];
@@ -300,7 +380,10 @@ function renderMarks(){
   const note=m.name&&m.name!==m.kind?`<span>Note: ${escapeHtml(m.name)}</span>`:'';
   return `<div class="tile mark-row"><strong><span class="mark-list-icon">${icon}</span> ${escapeHtml(m.kind||'Waypoint')} — ${escapeHtml(m.name||m.kind||'')}</strong><span>${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}</span><span>📅 ${date} &nbsp; 🕒 ${time}</span>${note}<button class="popupbtn" data-goto="${index}">GO TO</button> <button class="popupbtn warn" data-del="${index}">DELETE</button></div>`;
  }).join('')||'<p>No saved marks yet. Long-press the chart to add one.</p>';
- showPanel('Saved fishing marks',rows);
+ showPanel('Saved fishing marks',rows+(store.marks.length?'<details><summary>Manage waypoints</summary><button class="tile wide" id="exportMarks">Export waypoints (GeoJSON)</button><button class="tile wide warn" id="clearMarks">Delete all waypoints</button></details>':''));
+ if($('#exportMarks'))$('#exportMarks').onclick=exportMarks;
+ if($('#clearMarks'))$('#clearMarks').onclick=()=>{if(confirm('Delete all saved waypoints? Saved routes will be kept.')){store.marks=[];save();renderMapMarkers();renderMarks()}};
+
  $('#panelbody').querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{let m=store.marks[+b.dataset.goto];if(m){map.setView([m.lat,m.lng],14);closePanel()}});
  $('#panelbody').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
   const index=Number(b.dataset.del);
@@ -342,8 +425,17 @@ function themeRows(night){
  return Object.entries(palettes).filter(([,p])=>!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.6.4',`
-<button class="tile wide" id="chartOcean"><strong>≋ Ocean conditions</strong><span>Temperature heatmap · Currents · Offline forecast</span></button><section id="lighting">
+function settings(){showPanel('Plotter setup · 9.7.0',`
+<button class="tile wide navrow" id="toolsFullscreen"></button>
+<div class="tile wide" style="margin-bottom:10px">
+ <strong>⚙ Units</strong>
+ <label class="unitrow" for="toolsDistanceUnit">Distance<select id="toolsDistanceUnit"><option value="nm">Nautical miles (NM)</option><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select></label>
+ <label class="unitrow" for="toolsSpeedUnit">Speed<select id="toolsSpeedUnit"><option value="kn">Knots</option><option value="kmh">Kilometres per hour (km/h)</option><option value="mph">Miles per hour (mph)</option></select></label>
+ <label class="unitrow" for="toolsDepthUnit">Depth<select id="toolsDepthUnit"><option value="m">Metres (m)</option><option value="ft">Feet (ft)</option></select></label>
+
+</div>
+
+<h3>Chart appearance</h3><section id="lighting">
  <div id="inkOptions">
   <label><input id="inkToggle" type="checkbox">Black chart · theme colours</label>
   <small>Applies to all four dark themes. Lines, labels and symbols share one colour. Switch off to check original chart colours.</small>
@@ -355,8 +447,15 @@ function settings(){showPanel('Plotter setup · 9.6.4',`
 </section>
 <h3>Dark themes</h3>
 ${themeRows(true)}
-<details id="oldThemes" ${palettes[store.palette].level?'':'open'}><summary>Classic themes</summary>${themeRows(false)}</details><hr><h3>Offline chart</h3><button class="primary wide" id="importChart">＋ Import MBTiles file</button><p style="font-size:11px;color:var(--muted)">MBTiles are opened locally on this device. SAS.Planet TMS charts are supported. Keep the original file as a backup.</p><button class="tile wide" id="exportMarks">Export waypoints (GeoJSON)</button><button class="tile wide" id="clearMarks">Delete all waypoints</button>`);
- $('#chartOcean').onclick=ocean.menu;
+<details id="oldThemes" ${palettes[store.palette].level?'':'open'}><summary>Classic themes</summary>${themeRows(false)}</details>`);
+ $('#toolsFullscreen').textContent=document.fullscreenElement?'Exit full screen':'Enter full screen';
+ $('#toolsFullscreen').onclick=toggleFullscreen;
+ $('#toolsDistanceUnit').value=store.units.distance;
+ $('#toolsSpeedUnit').value=store.units.speed;
+ $('#toolsDepthUnit').value=store.units.depth;
+ $('#toolsDistanceUnit').onchange=e=>saveUnit('distance',e.target.value);
+ $('#toolsSpeedUnit').onchange=e=>saveUnit('speed',e.target.value);
+ $('#toolsDepthUnit').onchange=e=>saveUnit('depth',e.target.value);
  const buttons=document.querySelectorAll('[data-palette]');
  function selectTheme(){
   for(const b of buttons){
@@ -375,7 +474,7 @@ ${themeRows(true)}
  $('#inkToggle').onchange=e=>{localStorage.setItem('wcp_dark_chart',e.target.checked?'on':'off');lightChart()};
  $('#chartLight').oninput=e=>{localStorage.setItem(brightnessKey(),e.target.value);lightChart()};
  $('#resetLight').onclick=()=>{localStorage.removeItem(brightnessKey());lightChart()};
- $('#importChart').onclick=()=>$('#file').click();$('#exportMarks').onclick=exportMarks;$('#clearMarks').onclick=()=>{if(confirm('Delete all saved waypoints?')){store.marks=[];save();renderMapMarkers();toast('All waypoints deleted from chart and list');settings()}}}
+}
 function applyPalette(){if(!palettes[store.palette]){store.palette='Dark Blue';localStorage.setItem('wcp_theme',store.palette)}let p=palettes[store.palette];let root=document.documentElement;for(let k of ['bg','panel','panel2','line','txt','muted','accent','danger','top','nav','surface','toolbg','infobg','mapbg','popup'])root.style.setProperty('--'+k,p[k]);root.toggleAttribute('data-night',!!p.level);lightChart();$('#map').style.background=p.mapbg;let meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=p.top;updateVector();}
 
 function formatDistance(nm){
@@ -401,7 +500,7 @@ function refreshUnitDisplays(){
 function saveUnit(kind,value){
  store.units[kind]=value;
  localStorage.setItem('wcp_unit_'+kind,value);
- refreshUnitDisplays();ocean.draw();
+ refreshUnitDisplays();ocean.draw();planner.refresh();
 }
 document.addEventListener('fullscreenchange',()=>{const b=$('#toolsFullscreen');if(b)b.textContent=document.fullscreenElement?'Exit full screen':'Enter full screen'});
 async function toggleFullscreen(){
@@ -417,55 +516,262 @@ async function toggleFullscreen(){
  if(b)b.textContent=document.fullscreenElement?'Exit full screen':'Enter full screen';
 }
 
-function tools(){showPanel('Navigation tools',`<button class="tile wide" id="toolOcean"><strong>≋ Ocean conditions</strong><span>Temperature heatmap · Currents · Offline forecast</span></button>
-<div class="tile wide" style="margin-bottom:10px">
- <strong>⛶ Display</strong><span>Use the browser's full-screen mode where supported.</span>
- <button class="primary wide" id="toolsFullscreen" style="margin-top:10px">Enter full screen</button>
-</div>
-<div class="tile wide" style="margin-bottom:10px">
- <strong>⚙ Units</strong>
- <label for="toolsDistanceUnit" style="display:block;margin-top:10px">Distance</label>
- <select id="toolsDistanceUnit"><option value="nm">Nautical miles (NM)</option><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select>
- <label for="toolsSpeedUnit" style="display:block;margin-top:10px">Speed</label>
- <select id="toolsSpeedUnit"><option value="kn">Knots</option><option value="kmh">Kilometres per hour (km/h)</option><option value="mph">Miles per hour (mph)</option></select>
- <label for="toolsDepthUnit" style="display:block;margin-top:10px">Depth</label>
- <select id="toolsDepthUnit"><option value="m">Metres (m)</option><option value="ft">Feet (ft)</option></select>
- <p style="font-size:10px;color:var(--muted);margin-bottom:0">Depth preference is saved for future depth displays. This build does not yet display depth data.</p>
-</div>
+function tools(){showPanel('Navigation tools',`
+ <button class="tile wide warn" id="mob"><strong>Man overboard</strong><span>Save an emergency GPS mark</span></button>
+ <button class="tile wide" id="exporttrack"><strong>Export track · GPX</strong><span>${store.track.length} recorded positions this session</span></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>➤ Vector line</strong><span>Project your vessel's movement ahead using GPS speed and course over ground.</span>
  <label for="vectorHours" style="display:block;margin-top:12px">Projection time</label>
  <select id="vectorHours"><option value="0">Off</option><option value="0.5">30 minutes</option><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="6">6 hours</option></select>
  <div id="vectorStatus" style="font-size:11px;color:var(--muted)">Off</div>
 </div>
-<div class="grid">
- <button class="tile" id="mob"><strong>🆘 Man overboard</strong><span>Drop emergency position marker</span></button>
- <button class="tile" id="tracktool"><strong>● Track recording</strong><span>Record GPS breadcrumb trail</span></button>
- <button class="tile" id="measuretool"><strong>↔ Measure distance</strong><span>Tap two chart positions</span></button>
- <button class="tile" id="exporttrack"><strong>⇩ Export track</strong><span>Download recorded track as GPX</span></button>
-</div>
-<p style="color:var(--muted);font-size:11px">The vector assumes your current speed and course remain unchanged. GPS course may be unavailable at low speed. Browser full-screen support varies; installing the app from the browser menu is the best way to hide browser controls. This prototype does not replace certified navigation equipment.</p>`);
- $('#toolOcean').onclick=ocean.menu; $('#toolsFullscreen').onclick=toggleFullscreen;
- $('#toolsDistanceUnit').value=store.units.distance;
- $('#toolsSpeedUnit').value=store.units.speed;
- $('#toolsDepthUnit').value=store.units.depth;
- $('#toolsDistanceUnit').onchange=e=>saveUnit('distance',e.target.value);
- $('#toolsSpeedUnit').onchange=e=>saveUnit('speed',e.target.value);
- $('#toolsDepthUnit').onchange=e=>saveUnit('depth',e.target.value);
+<p class="hint">Projection assumes constant speed and course. GPS course may be unavailable at low speed.</p>`);
  $('#vectorHours').value=String(store.vectorHours);
  setVectorHours(store.vectorHours);
  $('#vectorHours').onchange=e=>setVectorHours(e.target.value);
  $('#mob').onclick=()=>{if(store.gps){addMarker(L.latLng(store.gps),'MOB','MAN OVERBOARD');map.setView(store.gps,15)}else toast('Waiting for GPS fix')};
- $('#tracktool').onclick=toggleTrack;
- $('#measuretool').onclick=()=>{closePanel();startMeasurement()};
  $('#exporttrack').onclick=exportTrack;
 }
-function routes(){showPanel('Routes',`<p>Route planning is ready for the next build stage. You can measure chart distances now, and save individual fishing marks.</p><button class="tile wide" id="measureRoute">↔ Measure route distance</button><p style="font-size:11px;color:#9bb4c6">Route line editing, turn-by-turn guidance and route export are not yet implemented in this first build.</p>`);$('#measureRoute').onclick=()=>{closePanel();startMeasurement()}}
+function charts(){
+ showPanel('Charts',`<div class="sectionLabel">Chart layers</div>
+ <button class="tile wide navrow" id="chartOcean"><div><strong>Ocean conditions</strong><small>Temperature, currents and offline downloads</small></div><b>›</b></button>
+ <div class="sectionLabel">Offline chart</div>
+ <div class="tile wide"><strong style="overflow-wrap:anywhere">${escapeHtml(store.chartName||'No offline chart loaded')}</strong>
+ <small>Stored in this browser. Keep your original MBTiles file.</small></div>
+ <button class="primary wide" id="importChart">Import MBTiles file</button>`);
+ $('#chartOcean').onclick=ocean.menu;
+ $('#importChart').onclick=()=>$('#file').click();
+}
+function routes(){planner.list()}
+const planner=(()=>{
+ const app=$('#app'),bar=$('#routeBar'),key='wcp_routes_v1';
+ const layer=L.layerGroup().addTo(map);
+ let items=[],mode='',route=null,undo=[],target=0,follow=false,auto=false,done=false;
+ let fixTime=0,accuracy=Infinity,legLine,changes=false,arrivals=0,casing=null;
+ try{const list=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(list))throw Error();items=list}
+ catch{items=null}
+ const distance=(a,b)=>L.latLng(a).distanceTo(b);
+ const length=(pts,start=0)=>pts.slice(start+1).reduce((v,p,i)=>v+distance(pts[i+start],p),0);
+ const dist=m=>formatDistance(m/1852);
+ const brg=(a,b)=>String(Math.round(bearingBetween(a,b))%360).padStart(3,'0')+'°T';
+ const copy=r=>({...r,points:r.points.map(p=>p.slice())});
+ const fresh=()=>store.gps&&Date.now()-fixTime<15000;
+ const summary=r=>r.points.length+' points · '+dist(length(r.points));
+ function persist(next){
+  try{localStorage.setItem(key,JSON.stringify(next));items=next;return true}
+  catch{toast('Could not save routes. Check available storage.');return false}
+ }
+ function layout(){
+  app.classList.toggle('planning',mode==='edit');
+  app.classList.toggle('guiding',mode==='nav'||mode==='preview');
+  bar.classList.toggle('live',!!mode);
+  map.invalidateSize({animate:false});
+ }
+ function end(){
+  $('#routeOffset').textContent='';
+  mode='';route=null;follow=false;done=false;arrivals=0;changes=false;undo=[];legLine=null;
+  layer.clearLayers();bar.replaceChildren();closePanel();layout();
+ }
+ function list(){
+  if(mode==='nav')return controls();
+  if(mode==='edit')return nameRoute();
+  if(mode==='preview')end();
+  if(!items)return showPanel('Routes','<p>Saved routes could not be read. Storage has been left unchanged.</p>');
+  showPanel('Routes',`<button id="newRoute" class="primary wide">＋ Plan a route</button>
+   <div class="sectionLabel">Saved on this device · ${items.length}</div>
+   ${items.map((r,i)=>`<button class="tile wide navrow" data-route="${i}"><div><strong>${escapeHtml(r.name)}</strong><small>${summary(r)}</small></div><b>›</b></button>`).join('')||'<p class="hint">Tap the chart to add points, or use your saved marks. Your routes will appear here.</p>'}`);
+  $('#newRoute').onclick=()=>edit({name:'',points:[]});
+  document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>preview(items[+b.dataset.route]));
+ }
+ function fit(){
+  const z=Math.min(18,store.tileLayer?.options.maxZoom??17);
+  map.fitBounds(route.points,{padding:[Math.min(85,map.getSize().x/5),Math.min(86,map.getSize().y/4)],maxZoom:z,animate:false});
+ }
+ function render(){
+  layer.clearLayers();legLine=null;casing=null;
+  const pts=route.points;
+  if(pts.length>1){
+   casing=L.polyline(pts,{color:'#041222',weight:7,opacity:.88,interactive:false,smoothFactor:0}).addTo(layer);
+   legLine=L.polyline(pts,{color:'#50d8ff',weight:3.5,interactive:false,smoothFactor:0}).addTo(layer);
+   if(mode==='nav'&&target>0){
+    if(target>1)L.polyline(pts.slice(0,target),{color:'#698495',weight:4,interactive:false}).addTo(layer);
+    L.polyline(pts.slice(target-1,target+1),{color:'#ffd166',weight:5,interactive:false}).addTo(layer);
+   }
+  }
+  pts.forEach((p,i)=>{
+   const editing=mode==='edit',active=mode==='nav'&&i===target;
+   const icon=L.divIcon({className:'routeDot'+(editing?' editable':'')+(active?' target':mode==='nav'&&i<target?' past':''),html:String(i+1),iconSize:editing?[34,34]:[27,27]});
+   const marker=L.marker(p,{icon,draggable:editing,title:'Point '+(i+1),interactive:editing,zIndexOffset:active?2000:1000}).addTo(layer);
+   if(editing){
+    marker.on('dragstart',remember);
+    marker.on('drag',()=>{const a=marker.getLatLng();pts[i]=[a.lat,a.lng];casing?.setLatLngs(pts);legLine?.setLatLngs(pts);count()});
+    marker.on('click',()=>pointMenu(i));
+   }
+  });
+ }
+ function remember(){
+  if(undo.length>=60)undo.shift();
+  undo.push(copy(route).points);changes=true;
+ }
+ function count(){
+  $('#planCount').textContent=summary(route);
+  $('#rSave').disabled=route.points.length<2;
+  $('#rUndo').disabled=!undo.length;
+ }
+ function add(ll){
+  if(mode!=='edit')return;
+  const p=[ll.lat,ll.lng];
+  if(route.points.length&&distance(route.points.at(-1),p)<1)return toast('Choose a different point');
+  remember();route.points.push(p);render();count();
+ }
+ function pointMenu(i){
+  const p=route.points[i];
+  showPanel('Point '+(i+1),`<p>${p[0].toFixed(6)}, ${p[1].toFixed(6)}</p>
+   ${i<route.points.length-1?'<button class="tile wide" id="rInsert">Insert a point halfway to the next point</button>':''}
+   <button class="tile wide warn" id="rRemove">Remove this point</button>`);
+  if($('#rInsert'))$('#rInsert').onclick=()=>{
+   const m=map.unproject(map.project(p).add(map.project(route.points[i+1])).divideBy(2));
+   remember();route.points.splice(i+1,0,[m.lat,m.lng]);render();count();closePanel();toast('Drag the new point to adjust it');
+  };
+  $('#rRemove').onclick=()=>{remember();route.points.splice(i,1);render();count();closePanel()};
+ }
+ function edit(r){
+  route=copy(r);mode='edit';changes=false;undo=[];closePanel();map.stop();map.closePopup();$('#toast').style.display='none';
+  bar.innerHTML='<button id="rCancel">Cancel</button><button id="rUndo">Undo</button><button id="rMarks" title="Add a saved mark">+ Mark</button><button id="rGps" title="Add current GPS position">+ GPS</button><button id="rSave" class="routeAction">Save</button>';
+  layout();render();count();
+  $('#rCancel').onclick=()=>{if(!changes||confirm('Discard unsaved route changes?')){end();list()}};
+  $('#rUndo').onclick=()=>{if(undo.length){route.points=undo.pop();render();count();closePanel()}};
+  $('#rGps').onclick=()=>{if(!fresh())return toast('Waiting for a current GPS fix');add(L.latLng(store.gps));map.panTo(store.gps)};
+  $('#rMarks').onclick=()=>{
+   showPanel('Add a saved mark',store.marks.map((m,i)=>`<button class="tile wide" data-append="${i}"><strong>${escapeHtml(m.name||m.kind)}</strong><small>${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</small></button>`).join('')||'No saved marks yet.');
+   document.querySelectorAll('[data-append]').forEach(b=>b.onclick=()=>{const m=store.marks[+b.dataset.append];closePanel();add(m);map.panTo([m.lat,m.lng])});
+  };
+  $('#rSave').onclick=nameRoute;
+  $('#rFit').onclick=()=>{if(route.points.length>1)fit();else if(route.points.length)map.panTo(route.points[0])};
+ }
+ function nameRoute(){
+  if(route.points.length<2)return;
+  if(route.points.some((p,i)=>i&&distance(p,route.points[i-1])<1))return toast('Separate overlapping consecutive points');
+  showPanel('Save route',`<form id="rForm"><label for="routeName">Route name</label>
+   <input required maxlength="64" id="routeName" placeholder="e.g. St Helena Bay" value="${escapeHtml(route.name)}">
+   <p>${summary(route)}</p><button class="primary wide" type="submit">Save route</button></form>`);
+  $('#rForm').onsubmit=e=>{
+   e.preventDefault();const name=$('#routeName').value.trim();if(!name)return toast('Enter a route name');
+   const r={...copy(route),name,id:route.id||crypto.randomUUID()};
+   if(persist([r,...items.filter(o=>o.id!==r.id)])){preview(r);toast('Route saved')}
+  };
+ }
+ function preview(r){
+  route=copy(r);mode='preview';closePanel();map.closePopup();
+  bar.innerHTML=`<button id="rBack">List</button><button class="routeSummary" id="rDetail" title="Route details and delete"><b>› ${escapeHtml(r.name)}</b><small>${summary(r)}</small></button><button id="rEdit">Edit</button><button id="rStart" class="routeAction">Navigate</button>`;
+  layout();render();fit();
+  $('#rBack').onclick=()=>{end();list()};
+  $('#rDetail').onclick=details;$('#rEdit').onclick=()=>edit(route);$('#rStart').onclick=startMenu;
+ }
+ function details(){
+  showPanel(route.name,`<p>${summary(route)}</p>
+   <button class="tile wide" id="rOverview">Show full route</button>
+   ${route.points.map((p,i)=>`<div class="leg"><b>${i+1}</b><span>${p[0].toFixed(5)}<br>${p[1].toFixed(5)}</span><small>${i?brg(route.points[i-1],p)+'<br>'+dist(distance(route.points[i-1],p)):'Start'}</small></div>`).join('')}
+   <button class="tile wide warn" id="rDelete">Delete route</button><button class="tile wide" id="rHide">Hide route</button>`);
+  $('#rOverview').onclick=()=>{closePanel();fit()};
+  $('#rHide').onclick=end;
+  $('#rDelete').onclick=()=>{if(confirm('Delete this saved route?')&&persist(items.filter(r=>r.id!==route.id))){end();list()}};
+ }
+ 
+ function targets(selected){
+  return '<label for="rTarget">Target point</label><select id="rTarget">'+route.points.map((p,i)=>`<option value="${i}" ${i===selected?'selected':''}>${i+1} · ${p[0].toFixed(5)}, ${p[1].toFixed(5)}</option>`).join('')+'</select>';
+ }
+ function autoBox(checked){
+  return `<label style="display:flex;align-items:center;gap:10px;font-size:13px"><input id="rAuto" type="checkbox" style="width:20px;height:20px;flex-shrink:0" ${checked?'checked':''}>Advance after two GPS fixes within 30 m of the target</label>`;
+ }
+ function startMenu(){
+  showPanel('Navigate route',`<strong>${escapeHtml(route.name)}</strong><p>${summary(route)}</p>
+   <p class="hint">Review each leg on an up-to-date nautical chart. Straight lines do not check depths, land or hazards. This is GPS guidance only.</p>
+   <label for="rOrder">Travel direction</label><select id="rOrder"><option>As saved</option><option>Reverse</option></select>
+   ${targets(0)}${autoBox(false)}
+   <p class="hint">If you’re already at the start, select point 2. Tap the guidance bar to change targets.</p>
+   <button class="primary wide" id="rGo">Start navigation</button>`);
+  $('#rOrder').onchange=()=>{$('#rTarget').value=$('#rOrder').selectedIndex?route.points.length-1:0};
+  $('#rGo').onclick=()=>{
+   target=+$('#rTarget').value;auto=$('#rAuto').checked;
+   if($('#rOrder').selectedIndex){route.points.reverse();target=route.points.length-1-target}
+   follow=true;mode='nav';arrivals=0;done=false;closePanel();
+   bar.innerHTML='<button class="routeSummary" id="rRead" aria-label="Route guidance and target settings"></button><button id="rFollow"></button><button class="routeAction" id="rNext"></button><button id="rStop">Stop</button>';
+   $('#rRead').onclick=controls;
+   $('#rFollow').onclick=()=>{follow=!follow;if(follow&&fresh())map.panTo(store.gps,{animate:false});refresh()};
+   $('#rStop').onclick=end;
+   $('#rNext').onclick=()=>{closePanel();if(done)return end();if(confirm(target===route.points.length-1?'Finish navigation now?':'Change target to point '+(target+2)+'?'))advance()};
+   layout();render();refresh();if(fresh())map.panTo(store.gps,{animate:false});
+  };
+ }
+ function advance(){
+  arrivals=0;
+  if(target===route.points.length-1){done=true;follow=false}
+  else target++;
+  render();refresh();
+ }
+ function offset(){
+  if(!target||!fresh()||accuracy>30||done)return '';
+  const a=map.project(route.points[target-1],16),b=map.project(route.points[target],16),p=map.project(store.gps,16);
+  const v=b.subtract(a),w=p.subtract(a),f=Math.max(0,Math.min(1,(v.x*w.x+v.y*w.y)/(v.x*v.x+v.y*v.y||1)));
+  const m=distance(store.gps,map.unproject(a.add(v.multiplyBy(f)),16));
+  return 'Leg offset · '+dist(m);
+ }
+ function refresh(){
+  if(mode!=='nav')return;
+  const p=route.points[target],ok=fresh(),m=ok?distance(store.gps,p):0;
+  const bearing=m<1?'—':brg(store.gps,p);
+  const title=done?'Route complete':('Point '+(target+1)+' / '+route.points.length+' · '+(ok?dist(m):'No fix'));
+  const label=done?'Tap Done to close':!ok?'Waiting for GPS':(accuracy>30?'Low accuracy · ±'+Math.round(accuracy)+' m':bearing+' · '+dist(m+length(route.points,target))+' left');
+  $('#routeOffset').textContent=offset();
+  $('#rRead').innerHTML='<b class="selectedPoint">'+title+'</b><small>'+label+'</small>';
+  $('#rFollow').textContent=follow?'Following':'Follow';
+  $('#rFollow').setAttribute('aria-pressed',String(follow));
+  $('#rFollow').disabled=done;
+  $('#rNext').hidden=done;$('#rNext').textContent=target===route.points.length-1?'Finish':'Next';
+  $('#rStop').textContent=done?'Done':'Stop';
+ }
+ function controls(){
+  if(done){end();list();return}
+  showPanel('Following route',`<strong>${escapeHtml(route.name)}</strong>
+   <p class="hint">Yellow shows your target and active leg. Leg offset is your distance from that segment. Bearing is in degrees true. Remaining distance runs via the target and each later point.</p>
+   ${targets(target)}${autoBox(auto)}
+   <button class="primary wide" id="rSet">Apply target</button>
+   <button class="tile wide" id="rFull">Show full route</button>`);
+  $('#rSet').onclick=()=>{target=+$('#rTarget').value;auto=$('#rAuto').checked;arrivals=0;closePanel();render();refresh()};
+  $('#rFull').onclick=()=>{follow=false;refresh();closePanel();fit()};
+ }
+ function position(pos){
+  const stamp=pos?.timestamp||0,previous=fixTime;
+  fixTime=stamp;accuracy=pos?.coords?.accuracy??Infinity;
+  if(store.gpsMarker)store.gpsMarker.setStyle({opacity:fresh()?1:0,fillOpacity:fresh()?1:0});
+  if(mode!=='nav'||done)return;
+  if(!fresh()||accuracy>30||stamp-previous>15000)arrivals=0;
+  if(fresh()){
+   if(follow&&!app.classList.contains('picking')&&!$('#menu').classList.contains('open'))map.panTo(store.gps,{animate:false});
+   if(auto&&accuracy<=30&&stamp>previous&&!$('#menu').classList.contains('open')&&!app.classList.contains('picking')){
+    arrivals=distance(store.gps,route.points[target])<=30?arrivals+1:0;
+    if(arrivals>=2)advance();
+   }else arrivals=0;
+  }
+  refresh();
+ }
+ map.on('dragstart',()=>{if(mode==='nav'){follow=false;refresh()}});
+ setInterval(()=>{
+   if(store.gpsMarker&&!fresh()){
+    store.gpsMarker.setStyle({opacity:0,fillOpacity:0});
+    $('#gpsstatus').innerHTML='<i class="dot"></i>GPS STALE';
+   }
+   refresh();
+  },2000);
+ return {list,position,add,refresh,editing:()=>mode==='edit',busy:()=>!!mode};
+})();
+
 function exportMarks(){let fc={type:'FeatureCollection',features:store.marks.map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lng,m.lat]},properties:{kind:m.kind,name:m.name,time:m.time}}))};download('westcoast-waypoints.geojson',JSON.stringify(fc,null,2),'application/geo+json')}
 function exportTrack(){if(!store.track.length)return toast('No GPS track recorded');let pts=store.track.map(p=>`<trkpt lat="${p.lat}" lon="${p.lng}"><time>${p.time}</time></trkpt>`).join('');download('westcoast-track.gpx',`<?xml version="1.0"?><gpx version="1.1" creator="WestCoast Plotter"><trk><name>Recorded track</name><trkseg>${pts}</trkseg></trk></gpx>`,'application/gpx+xml')}
 function download(n,s,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
-function toggleTrack(){store.tracking=!store.tracking;$('#track').style.borderColor=store.tracking?'#ff625d':'#31536a';toast(store.tracking?'Track recording started':'Track recording stopped')}
-$('#track').onclick=toggleTrack;$('#zoomIn').onclick=()=>map.zoomIn();$('#zoomOut').onclick=()=>map.zoomOut();$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#mark').onclick=()=>{if(store.gps)markerMenu(L.latLng(store.gps));else markerMenu(map.getCenter())};$('#layers').onclick=()=>settings();
+function toggleTrack(){store.tracking=!store.tracking;$("#track .sub").textContent=store.tracking?"STOP":"TRACK";$('#track').style.borderColor=store.tracking?'#ff625d':'#31536a';toast(store.tracking?'Track recording started':'Track recording stopped')}
+$('#track').onclick=toggleTrack;$('#zoomIn').onclick=()=>map.zoomIn();$('#zoomOut').onclick=()=>map.zoomOut();$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#mark').onclick=()=>{if(store.gps)markerMenu(L.latLng(store.gps));else markerMenu(map.getCenter())};$('#layers').onclick=charts;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanel);
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');({chart:closePanel,waypoints:renderMarks,routes,tools,settings})[b.dataset.page]()});
 
@@ -611,7 +917,7 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
  }finally{importing=false;$('#file').disabled=false}
 }
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';await loadMbtilesFile(f)};
-if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);if(Number.isFinite(c.heading)&&c.heading>=0)store.course=c.heading;else if(previous){const moved=L.latLng(previous).distanceTo(L.latLng(store.gps));if(moved>=5)store.course=bearingBetween(previous,store.gps)}store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';$('#coords').textContent=c.latitude.toFixed(4)+', '+c.longitude.toFixed(4);$('#sog').textContent=convertSpeed(store.sogKnots).toFixed(1);$('#speedUnit').textContent=currentSpeedUnit();if(!store.gpsMarker){store.gpsMarker=L.circleMarker(store.gps,{radius:7,color:'#fff',weight:2,fillColor:'#1ec8ee',fillOpacity:1}).addTo(map);if(!document.querySelector("#app.picking"))map.setView(store.gps,11)}else store.gpsMarker.setLatLng(store.gps);if(store.tracking)store.track.push({lat:c.latitude,lng:c.longitude,time:new Date().toISOString()});updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
+if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);if(Number.isFinite(c.heading)&&c.heading>=0)store.course=c.heading;else if(previous){const moved=L.latLng(previous).distanceTo(L.latLng(store.gps));if(moved>=5)store.course=bearingBetween(previous,store.gps)}store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';$('#coords').textContent=c.latitude.toFixed(4)+', '+c.longitude.toFixed(4);$('#sog').textContent=convertSpeed(store.sogKnots).toFixed(1);$('#speedUnit').textContent=currentSpeedUnit();if(!store.gpsMarker){store.gpsMarker=L.circleMarker(store.gps,{pane:'gpsPane',interactive:false,radius:7,color:'#fff',weight:2,fillColor:'#1ec8ee',fillOpacity:1}).addTo(map);if(!planner.busy()&&!document.querySelector("#app.picking"))map.setView(store.gps,11)}else store.gpsMarker.setLatLng(store.gps);planner.position(pos);if(store.tracking)store.track.push({lat:c.latitude,lng:c.longitude,time:new Date().toISOString()});updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{planner.position(null);$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
 applyPalette();
 // Ocean samples are separate from chart storage. Only an explicit download uses the network.
@@ -931,7 +1237,7 @@ const ocean=(()=>{
   visibilityControls();
   if(popup){map.closePopup(popup);popup=null}
   dots.replaceChildren();canvas.style.display='none';badge.hidden=true;
-  if(!enabled()||selecting)return;
+  if(!enabled()||selecting||planner.editing())return;
   if(follow||idx<current())idx=current();
   badge.hidden=false;
   const visible=map.getBounds().intersects(bounds(data));

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 9.8.0</title>
+<title>Cape Nav 9.9.0</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -309,7 +309,7 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">CAPE NAV <small style="font-size:11px;letter-spacing:.08em">v9.8.0</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">CAPE NAV <small style="font-size:11px;letter-spacing:.08em">v9.9.0</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
   <div id="map"></div>
 <div id="pickSurface"><div id="pickBox"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i><output id="pickSize"></output></div></div>
@@ -507,12 +507,31 @@ function renderMarks(query='',scroll=0){
 }
 function showPanel(title,html){$('#menu').scrollTop=0;$('#paneltitle').textContent=title;$('#panelbody').innerHTML=html;$('#menu').classList.add('open')}
 function closePanel(){$('#menu').classList.remove('open');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page==='chart'))}
+const viewKey='cape_nav_view_v1';
+const lastView=(()=>{
+ try{
+  const v=JSON.parse(localStorage.getItem(viewKey));
+  if(v&&Number.isFinite(v.lat)&&Math.abs(v.lat)<=85.051129&&Number.isFinite(v.lng)&&Math.abs(v.lng)<=180&&Number.isInteger(v.z)&&v.z>=0&&v.z<=32)return v;
+ }catch{}
+})();
+let preserveView=!!lastView;
 const map=L.map('map',{
- zoomControl:false,attributionControl:false,center:[-33.05,17.95],zoom:8,preferCanvas:true,
+ zoomControl:false,attributionControl:false,center:lastView?[lastView.lat,lastView.lng]:[-33.05,17.95],zoom:lastView?.z??8,preferCanvas:true,
  zoomAnimation:true,fadeAnimation:false,markerZoomAnimation:true,
  inertia:true,zoomSnap:1,zoomDelta:1,wheelDebounceTime:40,wheelPxPerZoomLevel:80
 });
 store.map=map;
+let viewTimer;
+function rememberView(){
+ clearTimeout(viewTimer);
+ const c=map.getCenter().wrap(),z=map.getZoom();
+ if(!Number.isInteger(z)||!Number.isFinite(c.lat)||!Number.isFinite(c.lng))return;
+ try{localStorage.setItem(viewKey,JSON.stringify({lat:Math.max(-85.05112878,Math.min(85.05112878,c.lat)),lng:c.lng,z}))}catch{}
+}
+map.on('dragstart boxzoomstart',()=>{preserveView=true});
+map.on('moveend',()=>{clearTimeout(viewTimer);viewTimer=setTimeout(rememberView,250)});
+window.addEventListener('pagehide',rememberView);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberView()});
 const gpsPane=map.createPane('gpsPane');
 gpsPane.style.zIndex='630';gpsPane.style.pointerEvents='none';
 markLayer=L.layerGroup().addTo(map);
@@ -636,7 +655,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.8.0',`
+function settings(){showPanel('Plotter setup · 9.9.0',`
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -923,6 +942,34 @@ function charts(){
  $('#importChart').onclick=()=>$('#file').click();
 }
 function routes(){planner.list()}
+// A screen lock belongs only to active guidance in a visible page.
+const guidanceScreen=(()=>{
+ let active=false,lock=null,pending=false,notified=false;
+ function unavailable(){
+  if(active&&!document.hidden&&!notified){notified=true;toast('Screen may sleep. Check your device screen timeout.')}
+ }
+ async function sync(){
+  if(!active||document.hidden){
+   const old=lock;lock=null;
+   if(old)await old.release().catch(()=>{});
+   return;
+  }
+  if(pending||lock)return;
+  if(!navigator.wakeLock)return unavailable();
+  pending=true;
+  try{
+   const handle=await navigator.wakeLock.request('screen');
+   if(!active||document.hidden){await handle.release();return}
+   lock=handle;
+   handle.addEventListener('release',()=>{
+    if(lock===handle){lock=null;unavailable()}
+   },{once:true});
+  }catch{unavailable()}finally{pending=false}
+ }
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pageshow',sync);
+ return enabled=>{active=enabled;if(!active)notified=false;sync()};
+})();
 const planner=(()=>{
  const app=$('#app'),bar=$('#routeBar'),key='wcp_routes_v1';
  const layer=L.layerGroup().addTo(map);
@@ -948,6 +995,7 @@ const planner=(()=>{
   map.invalidateSize({animate:false});
  }
  function end(){
+  guidanceScreen(false);
   $('#routeOffset').textContent='';
   mode='';route=null;destination=null;guide=null;follow=false;done=false;arrivals=0;changes=false;undo=[];legLine=null;
   layer.clearLayers();bar.replaceChildren();closePanel();layout();
@@ -1076,7 +1124,7 @@ const planner=(()=>{
   $('#rGo').onclick=()=>{
    target=+$('#rTarget').value;auto=$('#rAuto').checked;
    if($('#rOrder').selectedIndex){route.points.reverse();target=route.points.length-1-target}
-   follow=true;mode='nav';arrivals=0;done=false;closePanel();
+   follow=true;mode='nav';guidanceScreen(true);arrivals=0;done=false;closePanel();
    bar.innerHTML='<button class="routeSummary" id="rRead" aria-label="Route guidance and target settings"></button><button id="rFollow"></button><button class="routeAction" id="rNext"></button><button id="rStop">Stop</button>';
    $('#rRead').onclick=controls;
    $('#rFollow').onclick=()=>{follow=!follow;if(follow&&fresh())map.panTo(store.gps,{animate:false});refresh()};
@@ -1087,7 +1135,7 @@ const planner=(()=>{
  }
  function advance(){
   arrivals=0;
-  if(target===route.points.length-1){done=true;follow=false}
+  if(target===route.points.length-1){done=true;follow=false;guidanceScreen(false)}
   else target++;
   render();refresh();
  }
@@ -1130,7 +1178,7 @@ const planner=(()=>{
  function navigateMark(m){
   if(mode==='edit'||!store.marks.includes(m))return;
   if((mode==='nav'||mode==='direct'&&destination!==m)&&!confirm('Stop current guidance and navigate to '+markName(m)+'?'))return;
-  end();map.closePopup();mode='direct';destination=m;follow=false;fitFirstFix=!fresh();
+  end();map.closePopup();mode='direct';guidanceScreen(true);destination=m;follow=false;fitFirstFix=!fresh();
   bar.innerHTML='<button class="routeSummary" id="rRead" title="Mark guidance details"></button><button id="rFollow">Follow</button><button id="rStop">Stop</button>';
   $('#rRead').onclick=directDetails;
   $('#rFollow').onclick=()=>{fitFirstFix=false;follow=!follow;refresh();if(follow&&fresh())map.panTo(store.gps,{animate:false})};
@@ -1205,6 +1253,7 @@ function toggleTrack(){store.tracking=!store.tracking;$("#track .sub").textConte
 $('#track').onclick=toggleTrack;
 let zoomTarget=null;
 function buttonZoom(delta){
+ preserveView=true;
  const next=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),(zoomTarget??map.getZoom())+delta));
  if(zoomTarget===null&&next===map.getZoom())return;
  zoomTarget=next;
@@ -1305,7 +1354,7 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
   const preview=new Image(),src=URL.createObjectURL(new Blob([sample],{type:mime}));
   try{preview.src=src;await preview.decode()}finally{URL.revokeObjectURL(src)}
   stage='preparing chart layer';
-  const layer=L.gridLayer({minZoom,maxZoom,tileSize:256,opacity:1,updateWhenZooming:true,updateWhenIdle:true,keepBuffer:2,updateInterval:100});
+  const layer=L.gridLayer({minZoom,maxZoom,tileSize:256,opacity:1,updateWhenZooming:true,updateWhenIdle:false,keepBuffer:2,updateInterval:85});
   // Bound the worker backlog. Leaflet detaches superseded tiles when pruning.
   const queue=[];
   let running=0;
@@ -1323,6 +1372,62 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
     pump();
    });
   }
+  // Warm one ring of local chart tiles and the centre of adjacent zooms.
+  // Only one speculative read can be in flight. No network or storage writes.
+  let generation=0,warmTimer,background=null;
+  const missing=new Set();
+  function cancelWarm(){generation++;clearTimeout(warmTimer)}
+  function scheduleWarm(){
+   cancelWarm();
+   if(!document.hidden)warmTimer=setTimeout(()=>warm(generation),180);
+  }
+  async function warm(token){
+   const current=()=>generation===token&&layer===store.tileLayer&&!document.hidden;
+   if(!current())return;
+   if(running||background||layer.isLoading()){warmTimer=setTimeout(()=>warm(token),120);return}
+   const z=map.getZoom(),center=map.getCenter();
+   if(!Number.isInteger(z)||z<minZoom||z>maxZoom)return;
+   const jobs=[];
+   function add(level,x,y,priority){
+    const n=2**level;
+    if(level<minZoom||level>maxZoom||y<0||y>=n)return;
+    x=(x%n+n)%n;
+    const row=scheme==='tms'?n-1-y:y,key=level+'/'+x+'/'+row;
+    if(!tileUrlCache.has(key)&&!missing.has(key))jobs.push({key,coords:[level,x,row],priority});
+   }
+   for(const dz of [1,-1]){
+    if(z+dz<minZoom||z+dz>maxZoom)continue;
+    const p=map.project(center,z+dz).divideBy(256).subtract([.5,.5]).floor();
+    for(let x=0;x<2;x++)for(let y=0;y<2;y++)add(z+dz,p.x+x,p.y+y,dz===1?0:2);
+   }
+   const b=map.getPixelBounds(),a=b.min.divideBy(256).floor(),d=b.max.divideBy(256).ceil().subtract([1,1]);
+   const mid=b.getCenter().divideBy(256);
+   for(let x=a.x-1;x<=d.x+1;x++)for(let y=a.y-1;y<=d.y+1;y++){
+    if(x<a.x||x>d.x||y<a.y||y>d.y)add(z,x,y,1+Math.min(Math.abs(x+.5-mid.x),Math.abs(y+.5-mid.y)));
+   }
+   for(const job of jobs.sort((a,b)=>a.priority-b.priority).slice(0,40)){
+    if(!current()||running||queue.length)return;
+    if(tileUrlCache.has(job.key))continue;
+    try{
+     background={key:job.key,promise:reader.request({coords:job.coords})};
+     const bytes=await background.promise;
+     if(!current())return;
+     if(bytes?.length)cachedTileUrl(job.key,bytes,mime);
+     else{missing.add(job.key);if(missing.size>256)missing.delete(missing.values().next().value)}
+    }catch{return}finally{background=null}
+   }
+  }
+  function visibility(){document.hidden?cancelWarm():scheduleWarm()}
+  layer.on('add',()=>{
+   map.on('movestart zoomstart',cancelWarm).on('moveend',scheduleWarm);
+   document.addEventListener('visibilitychange',visibility);
+   scheduleWarm();
+  });
+  layer.on('remove',()=>{
+   cancelWarm();
+   map.off('movestart zoomstart',cancelWarm).off('moveend',scheduleWarm);
+   document.removeEventListener('visibilitychange',visibility);
+  });
   let warned=false;
   layer.createTile=function(coords,done){
    const tile=document.createElement('img');tile.alt='';
@@ -1331,7 +1436,8 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
     if(x<0||x>=n||y<0||y>=n)return done(null,tile);
     let url=tileUrlCache.get(key);
     if(!url){
-     const bytes=await readVisible(tile,[z,x,row]);
+     if(missing.has(key))return done(null,tile);
+     const bytes=await (background?.key===key?background.promise:readVisible(tile,[z,x,row]));
      if(store.tileLayer!==layer||!tile.isConnected)return;
      if(!bytes?.length)return done(null,tile);
      url=cachedTileUrl(key,bytes,mime);
@@ -1470,7 +1576,7 @@ function updateBoat(pos){
  const c=pos.coords;
  if(!store.gpsMarker){
   store.gpsMarker=L.marker(store.gps,{pane:'gpsPane',interactive:false,keyboard:false,icon:boatIcon()}).addTo(map);
-  if(!planner.busy()&&!document.querySelector('#app.picking'))map.setView(store.gps,Math.min(11,store.tileLayer?.options.maxZoom??11));
+  if(!preserveView&&!planner.busy()&&!document.querySelector('#app.picking'))map.setView(store.gps,Math.min(11,store.tileLayer?.options.maxZoom??11));
  }else store.gpsMarker.setLatLng(store.gps);
  const stopped=Number.isFinite(c.speed)&&c.speed>=0&&store.sogKnots<.3;
  if(!courseAnchor||pos.timestamp-courseAnchor.time>15000||stopped){
@@ -2835,11 +2941,11 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='9.8.0')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 9.8.0 ready offline');
+  if(e.data.version!=='9.9.0')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 9.9.0 ready offline');
  });
  sw.addEventListener('controllerchange',check);
- sw.register('./sw.js?cape-nav=980',{updateViaCache:'none'}).then(check).catch(()=>{});
+ sw.register('./sw.js?cape-nav=990',{updateViaCache:'none'}).then(check).catch(()=>{});
 });
 </script>
 </body></html>

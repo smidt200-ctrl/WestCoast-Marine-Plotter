@@ -1,4 +1,4 @@
-const VERSION='9.8.0';
+const VERSION='9.9.0';
 const scope=self.registration.scope;
 const prefix='cape-nav:'+scope+':';
 const CACHE=prefix+VERSION;

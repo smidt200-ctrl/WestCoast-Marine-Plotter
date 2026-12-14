@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.7.2</title>
+<title>WestCoast Plotter 9.7.3</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -19,7 +19,6 @@
 .tool,.action{background:rgba(7,23,37,.94);border:1px solid #31536a;color:var(--txt);border-radius:9px;min-width:43px;min-height:43px;padding:8px 10px;font-weight:700;box-shadow:0 3px 12px #0005}.tool:active,.action:active{background:#17415b}.tool .sub{display:block;font-size:9px;color:var(--muted);font-weight:500}
 .info{left:12px;bottom:12px;background:rgba(5,19,31,.94);border:1px solid #31536a;border-radius:10px;padding:9px 12px;min-width:165px;font-variant-numeric:tabular-nums}
 .info .big{font-size:21px;font-weight:800}.info .small{font-size:10px;color:var(--muted)}
-.scale{right:12px;bottom:15px;background:#071522dd;padding:6px 9px;border-radius:6px;font-size:10px;color:#d5e5ef}
 .bottom{height:64px;display:flex;background:#061321;border-top:1px solid var(--line);justify-content:space-around;align-items:center;z-index:800}
 .navbtn{background:none;border:0;color:#a9c0d0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;min-width:54px}.navbtn b{font-size:19px}.navbtn.active{color:#35c5df}
 .panel{position:absolute;z-index:1000;inset:8% 4% 8%;background:#091d2e;border:1px solid #34566c;border-radius:15px;box-shadow:0 12px 50px #000b;padding:16px;display:none;overflow:auto}.panel.open{display:block}
@@ -43,7 +42,6 @@ label{font-size:11px;color:#9bb4c6}.wide{width:100%;margin:5px 0}.primary{backgr
 .tool,.action{background:var(--toolbg);border-color:var(--line);color:var(--txt)}
 .tool:active,.action:active{background:var(--panel2)}
 .info{background:var(--infobg);border-color:var(--line)}
-.scale{background:var(--panel);color:var(--txt);border:1px solid var(--line)}
 .navbtn{color:var(--muted)}.navbtn.active{color:var(--accent)}
 .panel{background:var(--panel);border-color:var(--line)}
 .close{background:var(--panel2);color:var(--txt)}
@@ -142,7 +140,7 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
 .unitrow select{width:60%;margin:5px 0 5px auto}
 #toast{white-space:normal;max-width:90%;width:max-content;text-align:center}
 #routeBar{display:none}
-#app.planning .bottom,#app.planning .hud.righttools,#app.planning #measure,#app.planning .info,#app.planning .scale,#app.planning #oceanBadge,#app.planning #clearMeasurement{display:none}
+#app.planning .bottom,#app.planning .hud.righttools,#app.planning #measure,#app.planning .info,#app.planning #oceanBadge,#app.planning #clearMeasurement{display:none}
 #app.planning .lefttools{flex-direction:row}
 #app.planning .lefttools button{min-width:44px}
 #app.planning .lefttools .sub{display:none}
@@ -173,7 +171,6 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
 #app.planning #map .leaflet-marker-pane>.leaflet-marker-icon:not(.routeDot){pointer-events:none!important}
 #app.planning #map{cursor:crosshair}
 #app.planning .top,#app.guiding .top{flex-shrink:0}
-#app.guiding .scale{display:none}
 @media(max-width:560px){
  #routeBar{gap:4px;padding:6px}
  #routeBar button{font-size:12px;padding:6px 8px}
@@ -266,7 +263,6 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
    <button class="tool" id="track">●<span class="sub">TRACK</span></button>
   </div>
   <div class="hud info"><div class="small">SPEED OVER GROUND</div><div class="big"><span id="sog">0.0</span> <span id="speedUnit" style="font-size:11px">kn</span></div><div id="routeOffset"></div><div class="small">POSITION <span id="coords">GPS unavailable</span></div></div>
-  <div class="hud scale" id="scale">OFFLINE CHART</div>
   <button type="button" id="oceanBadge" aria-label="Ocean forecast settings" hidden></button><div id="toast"></div>
   <section class="panel" id="menu"><button class="close" data-close>✕</button><h2 id="paneltitle">Plotter menu</h2><div id="panelbody"></div></section>
  </main>
@@ -461,7 +457,7 @@ const fallback=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
 // Keep the mark actions reachable when the popup intersects a floating control.
 function avoidMarkPopup(){
  const pop=document.querySelector('.markPopup .leaflet-popup-content-wrapper')?.getBoundingClientRect();
- document.querySelectorAll('.hud .tool,.hud.info,.hud.scale,#oceanBadge,#clearMeasurement').forEach(el=>{
+ document.querySelectorAll('.hud .tool,.hud.info,#oceanBadge,#clearMeasurement').forEach(el=>{
   const r=el.getBoundingClientRect();
   el.style.visibility=pop&&r.left<pop.right&&r.right>pop.left&&r.top<pop.bottom&&r.bottom>pop.top?'hidden':'';
  });
@@ -546,7 +542,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.7.2',`
+function settings(){showPanel('Plotter setup · 9.7.3',`
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -1071,7 +1067,6 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
   store.db=reader;store.tileLayer=layer;store.tileFormat=format;store.chartName=name;
   oldReader?.close();
   $('#chartstatus').textContent=saved?'MBTILES LOADED':'SESSION ONLY';
-  $('#scale').textContent=name+' · Zoom '+minZoom+'–'+maxZoom;
   if(restore)toast('Saved chart restored');
   else {
    const info=saved?'Saved on this device for the next launch.':'Offline copy failed. This chart is open for this session only. Keep the file available. Any previously saved chart will return on restart. Check free storage before retrying.';
@@ -1484,7 +1479,7 @@ const ocean=(()=>{
   if(cfg.flow&&hourly()){
    ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineJoin='round';
    const top=map.getContainer().getBoundingClientRect().top;
-   const reserved=[...document.querySelectorAll('.lefttools,.righttools,.info,.scale,#oceanBadge,#clearMeasurement:not([hidden])')].map(el=>el.getBoundingClientRect());
+   const reserved=[...document.querySelectorAll('.lefttools,.righttools,.info,#oceanBadge,#clearMeasurement:not([hidden])')].map(el=>el.getBoundingClientRect());
    const area=bounds(data),nw=map.latLngToContainerPoint(area.getNorthWest()),se=map.latLngToContainerPoint(area.getSouthEast());
    const left=Math.max(0,nw.x),y0=Math.max(0,nw.y),aw=Math.min(w,se.x)-left,ah=Math.min(h,se.y)-y0;
    const nx=Math.max(1,Math.floor(aw/88)),ny=Math.max(1,Math.floor(ah/78));

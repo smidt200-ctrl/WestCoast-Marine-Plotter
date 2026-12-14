@@ -1,4 +1,4 @@
-const VERSION='9.7.9';
+const VERSION='9.8.0';
 const scope=self.registration.scope;
 const prefix='cape-nav:'+scope+':';
 const CACHE=prefix+VERSION;
@@ -12,8 +12,9 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  await cache.addAll(CORE.map(file=>new Request(absolute(file),{cache:'reload'})));
  const html=await (await cache.match(index)).text();
+ const worker=await (await cache.match(absolute('chart-worker.js'))).text();
  const manifest=await (await cache.match(absolute('manifest.webmanifest'))).json();
- if(!html.includes('<title>Cape Nav '+VERSION+'</title>')||manifest.short_name!=='Cape Nav'||manifest.start_url!=='./index.html?cape-nav=979'){
+ if(!worker.includes('async function tileBytes(')||!html.includes('<title>Cape Nav '+VERSION+'</title>')||manifest.short_name!=='Cape Nav'||manifest.start_url!=='./index.html?cape-nav=979'){
    await caches.delete(CACHE);
    throw Error('Cape Nav release incomplete');
  }

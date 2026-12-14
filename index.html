@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 9.7.9</title>
+<title>Cape Nav 9.8.0</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -309,7 +309,7 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">CAPE NAV <small style="font-size:11px;letter-spacing:.08em">v9.7.9</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">CAPE NAV <small style="font-size:11px;letter-spacing:.08em">v9.8.0</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
   <div id="map"></div>
 <div id="pickSurface"><div id="pickBox"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i><output id="pickSize"></output></div></div>
@@ -636,7 +636,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.7.9',`
+function settings(){showPanel('Plotter setup · 9.8.0',`
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -1202,7 +1202,20 @@ function exportMarks(){let fc={type:'FeatureCollection',features:store.marks.map
 function exportTrack(){if(!store.track.length)return toast('No GPS track recorded');let pts=store.track.map(p=>`<trkpt lat="${p.lat}" lon="${p.lng}"><time>${p.time}</time></trkpt>`).join('');download('cape-nav-track.gpx',`<?xml version="1.0"?><gpx version="1.1" creator="Cape Nav"><trk><name>Recorded track</name><trkseg>${pts}</trkseg></trk></gpx>`,'application/gpx+xml')}
 function download(n,s,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
 function toggleTrack(){store.tracking=!store.tracking;$("#track .sub").textContent=store.tracking?"STOP":"TRACK";$('#track').style.borderColor=store.tracking?'#ff625d':'#31536a';toast(store.tracking?'Track recording started':'Track recording stopped')}
-$('#track').onclick=toggleTrack;$('#zoomIn').onclick=()=>map.zoomIn();$('#zoomOut').onclick=()=>map.zoomOut();$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#mark').onclick=()=>{if(store.gps)markerMenu(L.latLng(store.gps));else markerMenu(map.getCenter())};$('#layers').onclick=charts;
+$('#track').onclick=toggleTrack;
+let zoomTarget=null;
+function buttonZoom(delta){
+ const next=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),(zoomTarget??map.getZoom())+delta));
+ if(zoomTarget===null&&next===map.getZoom())return;
+ zoomTarget=next;
+ if(!map._animatingZoom)map.setZoom(next);
+}
+map.on('zoomend',()=>{
+ if(zoomTarget===null)return;
+ const goal=zoomTarget;zoomTarget=null;
+ if(goal!==map.getZoom())requestAnimationFrame(()=>map.setZoom(goal));
+});
+$('#zoomIn').onclick=()=>buttonZoom(1);$('#zoomOut').onclick=()=>buttonZoom(-1);$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#mark').onclick=()=>{if(store.gps)markerMenu(L.latLng(store.gps));else markerMenu(map.getCenter())};$('#layers').onclick=charts;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanel);
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');({chart:closePanel,waypoints:renderMarks,routes,tools,settings})[b.dataset.page]()});
 
@@ -1251,7 +1264,7 @@ async function restoreSavedChart(){
 }
 
 function chartReader(){
- const worker=new Worker('./chart-worker.js',{type:'module'});
+ const worker=new Worker('./chart-worker.js?v=980',{type:'module'});
  let seq=0,closed=false;
  const waiting=new Map();
  function close(error=new Error('Chart closed')){
@@ -1292,7 +1305,24 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
   const preview=new Image(),src=URL.createObjectURL(new Blob([sample],{type:mime}));
   try{preview.src=src;await preview.decode()}finally{URL.revokeObjectURL(src)}
   stage='preparing chart layer';
-  const layer=L.tileLayer('',{minZoom,maxZoom,tileSize:256,opacity:1,updateWhenZooming:false,updateWhenIdle:true,keepBuffer:3,updateInterval:100});
+  const layer=L.gridLayer({minZoom,maxZoom,tileSize:256,opacity:1,updateWhenZooming:true,updateWhenIdle:true,keepBuffer:2,updateInterval:100});
+  // Bound the worker backlog. Leaflet detaches superseded tiles when pruning.
+  const queue=[];
+  let running=0;
+  function pump(){
+   while(running<2&&queue.length){
+    const job=queue.shift();
+    if(!job.tile.isConnected||store.tileLayer!==layer){job.resolve();continue}
+    running++;
+    reader.request({coords:job.coords}).then(job.resolve,job.reject).finally(()=>{running--;pump()});
+   }
+  }
+  function readVisible(tile,coords){
+   return new Promise((resolve,reject)=>{
+    queue.push({tile,coords,resolve,reject});
+    pump();
+   });
+  }
   let warned=false;
   layer.createTile=function(coords,done){
    const tile=document.createElement('img');tile.alt='';
@@ -1301,13 +1331,13 @@ async function loadMbtilesFile(f,restore=false,savedName=''){
     if(x<0||x>=n||y<0||y>=n)return done(null,tile);
     let url=tileUrlCache.get(key);
     if(!url){
-     const bytes=await reader.request({coords:[z,x,row]});
+     const bytes=await readVisible(tile,[z,x,row]);
      if(store.tileLayer!==layer||!tile.isConnected)return;
      if(!bytes?.length)return done(null,tile);
      url=cachedTileUrl(key,bytes,mime);
     }else{tileUrlCache.delete(key);tileUrlCache.set(key,url)}
-    tile.onload=()=>done(null,tile);
-    tile.onerror=e=>done(e,tile);
+    tile.onload=()=>{if(tile.isConnected)done(null,tile)};
+    tile.onerror=e=>{if(tile.isConnected)done(e,tile)};
     tile.src=url;
    }).catch(err=>{
     if(store.tileLayer!==layer)return;
@@ -2805,11 +2835,11 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='9.7.9')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 9.7.9 ready offline');
+  if(e.data.version!=='9.8.0')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 9.8.0 ready offline');
  });
  sw.addEventListener('controllerchange',check);
- sw.register('./sw.js?cape-nav=979',{updateViaCache:'none'}).then(check).catch(()=>{});
+ sw.register('./sw.js?cape-nav=980',{updateViaCache:'none'}).then(check).catch(()=>{});
 });
 </script>
 </body></html>

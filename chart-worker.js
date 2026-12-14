@@ -42,7 +42,9 @@ async function open(file){
  sql=SQLite.Factory(await init());
  sql.vfs_register(vfs,false);
  db=await sql.open_v2('map.mbtiles',SQLite.SQLITE_OPEN_READONLY,vfs.name);
- await sql.exec(db,'PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA cache_size=-8192; PRAGMA temp_store=MEMORY;');
+ await sql.exec(db,'PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA cache_size=-16384; PRAGMA mmap_size=0; PRAGMA temp_store=MEMORY;');
+ // Retain the read transaction for the lifetime of this immutable file.
+ await sql.exec(db,'BEGIN');
  const md={};
  if((await query("SELECT 1 FROM sqlite_master WHERE lower(name)='metadata'"))[0]){
   await sql.exec(db,"SELECT lower(name),value FROM metadata WHERE lower(name) IN ('scheme','format')",([k,v])=>md[k]=String(v).toLowerCase());
@@ -56,9 +58,24 @@ async function open(file){
  if(!(sample instanceof Uint8Array)||sample.length<8)throw Error('Missing tile image.');
  return {format,scheme:md.scheme==='xyz'?'xyz':'tms',minZoom,maxZoom,sample};
 }
+// Keep one prepared statement per reader. The message chain serializes all access.
+let statements,lookup;
+async function tileBytes(coords){
+ if(!lookup){
+  statements=sql.statements(db,'SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=? LIMIT 1');
+  lookup=(await statements.next()).value;
+ }
+ try{
+  sql.bind_collection(lookup,coords);
+  if(await sql.step(lookup)===SQLite.SQLITE_ROW){
+   const bytes=sql.row(lookup)[0];
+   return bytes instanceof Uint8Array?bytes.slice():undefined;
+  }
+ }finally{await sql.reset(lookup)}
+}
 async function handle({id,file,coords}){
  try{
-  const value=file?await open(file):(await query('SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=? LIMIT 1',coords))[0];
+  const value=file?await open(file):await tileBytes(coords);
   postMessage({id,value},value instanceof Uint8Array?[value.buffer]:[]);
  }catch(e){postMessage({id,error:vfs?.failure||e.message||String(e)})}
 }

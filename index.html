@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 10.5.1</title>
+<title>Cape Nav 10.6.0</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -694,7 +694,7 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
 @media(max-width:850px){#expandChart{width:46px}}
 @media(max-width:520px){#viewButtons{gap:5px}#expandChart{width:44px}#app #viewButtons #layers{width:44px;padding:0;justify-content:center}#app #viewButtons #layers .sub{display:none}#app.fishing #viewButtons #layers{color:var(--pop);border-color:currentColor}}
 @media(max-width:375px){#app .top .brand{display:none}}
-</style></head>
+</style><style>.flowKey{font-size:10px;line-height:1.35;margin:3px 0}.seaKey{min-height:23px}</style></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
  <defs>
@@ -710,7 +710,7 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.5.1</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button><button type="button" id="dayNight" aria-label="Switch to day theme"><span class="sun"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></span><span class="moon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></span><b>Day</b></button></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.6.0</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button><button type="button" id="dayNight" aria-label="Switch to day theme"><span class="sun"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></span><span class="moon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></span><b>Day</b></button></header>
  <main id="mapwrap">
  <section id="dimPanel" hidden aria-label="Chart lighting">
  <div><strong>Chart lighting</strong><button id="dimClose" aria-label="Close lighting">✕</button></div>
@@ -1092,7 +1092,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Setup · 10.5.1',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
+function settings(){showPanel('Setup · 10.6.0',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -2590,7 +2590,9 @@ applyPalette();
 const ocean=(()=>{
  const key='wcp_ocean_1',prefs='wcp_ocean_prefs',hour=3600,now=()=>Date.now()/1000;
  function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
- let data=read(key),cfg={source:"mur",heat:true,flow:true,speed:true,alpha:48,...read(prefs)},busy=false,message='',idx=0,follow=true,popup=null;
+ let data=read(key),cfg={source:"mur",heat:true,flow:true,speed:true,alpha:48,interval:.5,seaStyle:"lines",flowStyle:"trails",...read(prefs)},busy=false,message='',idx=0,follow=true,popup=null;
+ if(!read(prefs)?.flowStyle){cfg.motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;cfg.speed=false}
+ if(![.5,1,2].includes(cfg.interval))cfg.interval=.5;
  const badge=$('#oceanBadge'),canvas=document.createElement('canvas');
  const pane=map.createPane('oceanPane');
  pane.style.zIndex='320';pane.style.pointerEvents='none';
@@ -2863,23 +2865,158 @@ const ocean=(()=>{
   }
   ctx.restore();
  }
- function sample(x,y){
+ // Interpolate vector components so directions crossing north stay continuous.
+ function velocity(x,y){
+  const {nx,ny,cells}=data;
+  if(x<0||y<0||x>nx-1||y>ny-1)return null;
+  const near=cells[Math.round(y)*nx+Math.round(x)];
+  if(near?.[1][idx]==null||near[1][idx]&&near[2][idx]==null)return null;
+  const a=Math.min(nx-2,Math.floor(x)),b=Math.min(ny-2,Math.floor(y));
+  let u=0,v=0,w=0;
+  for(let j=0;j<2;j++)for(let i=0;i<2;i++){
+   const cell=cells[(b+j)*nx+a+i],s=cell?.[1][idx],d=cell?.[2][idx];
+   if(s==null||s&&d==null)continue;
+   const k=(i?x-a:1-x+a)*(j?y-b:1-y+b),rad=d*Math.PI/180;
+   u+=Math.sin(rad)*s*k;v-=Math.cos(rad)*s*k;w+=k;
+  }
+  if(!w)return null;
+  const mag=Math.hypot(u,v)/w;
+  return [mag,mag<.001?null:(Math.atan2(u,-v)*180/Math.PI+360)%360];
+ }
+ const stream=document.createElement('canvas');
+ stream.className='leaflet-zoom-hide';stream.style.position='absolute';pane.insertBefore(stream,canvas);
+ let animation=0;
+ const palette=[[107,156,255],[48,203,255],[27,239,193],[255,216,88],[255,119,74]];
+ function ink(t,low,span){
+  const q=clamp((t-low)*4/span,0,4),i=Math.min(3,Math.floor(q));
+  return 'rgb('+palette[i].map((v,k)=>Math.round(v+(palette[i+1][k]-v)*(q-i))).join(',')+')';
+ }
+ function contours(ctx,w,h){
+  const step=Math.max(4,Math.ceil(Math.sqrt(w*h/60000))),nx=Math.ceil(w/step)+1,ny=Math.ceil(h/step)+1;
+  const field=new Float32Array(nx*ny).fill(NaN);
+  let min=Infinity,max=-Infinity;
+  const xs=Array.from({length:nx},(_,i)=>(map.containerPointToLatLng([i*step,0]).lng-data.west)/data.dx);
+  for(let j=0;j<ny;j++){
+   const y=(map.containerPointToLatLng([0,j*step]).lat-data.south)/data.dy;
+   for(let i=0;i<nx;i++){
+    const t=sample(xs[i],y,true)?.[0];if(!Number.isFinite(t))continue;
+    field[j*nx+i]=t;min=Math.min(t,min);max=Math.max(t,max);
+   }
+  }
+  const key=badge.querySelector('.seaKey');if(!Number.isFinite(min)){key.textContent='No temperature here';return}
+  const span=Math.max(4,Math.ceil(max)-Math.floor(min)),low=Math.floor((max+min-span)/2+.5);
+  const color=t=>ink(t,low,span);
+  key.innerHTML='<div class="oScale" style="background:linear-gradient(90deg,'+palette.map(p=>'rgb('+p.join(',')+')').join(',')+')"></div><div class="oTicks"><span>'+low+'°</span><span>'+(low+span/2)+'°</span><span>'+(low+span)+'°C</span></div>';
+  const tint=document.createElement('canvas');tint.width=nx;tint.height=ny;
+  const g=tint.getContext('2d'),levels=new Map();
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const k=j*nx+i,a=field[k];if(!Number.isFinite(a))continue;
+   g.fillStyle=color(Math.round(a*20)/20);g.fillRect(i,j,1,1);
+   if(i===nx-1||j===ny-1)continue;
+   const b=field[k+1],c=field[k+nx+1],d=field[k+nx];
+   // Marching squares. Skip cells touching a gap.
+   const lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
+   for(let t=Math.floor(lo/cfg.interval)*cfg.interval+cfg.interval;t<=hi;t+=cfg.interval){
+    if(!levels.has(t))levels.set(t,{path:new Path2D(),pts:[]});
+    const {path,pts}=levels.get(t),p=[],x=i*step,y=j*step;
+    if((a<t)!=(b<t))p.push([x+step*(t-a)/(b-a),y]);
+    if((b<t)!=(c<t))p.push([x+step,y+step*(t-b)/(c-b)]);
+    if((c<t)!=(d<t))p.push([x+step*(t-d)/(c-d),y+step]);
+    if((d<t)!=(a<t))p.push([x,y+step*(t-a)/(d-a)]);
+    if(p.length===4&&((a<t)===((a+b+c+d)/4<t)))p.push(p.shift());
+    for(let n=0;n<p.length;n+=2){path.moveTo(...p[n]);path.lineTo(...p[n+1]);pts.push(p[n])}
+   }
+  }
+  ctx.save();ctx.globalAlpha=cfg.alpha/270;ctx.drawImage(tint,-step/2,-step/2,nx*step,ny*step);
+  ctx.globalAlpha=Math.min(1,.48+cfg.alpha/100);ctx.lineJoin='round';
+  for(const [t,{path}] of levels){
+   ctx.strokeStyle='#031522bb';ctx.lineWidth=3.2;ctx.stroke(path);
+   ctx.strokeStyle=color(t);ctx.lineWidth=1.7;ctx.stroke(path);
+  }
+  ctx.restore();
+  const box=map.getContainer().getBoundingClientRect(),used=[];
+  const avoid=[...document.querySelectorAll('.hud,.top,.bottom,#viewButtons,#oQuick,#oceanBadge')].map(el=>el.getBoundingClientRect());
+  ctx.save();ctx.textAlign='center';ctx.font='bold 13px system-ui';
+  for(const [t,{pts}] of [...levels].sort((a,b)=>b[1].pts.length-a[1].pts.length)){
+   if(pts.length*step<52)continue;
+   for(let n=0;n<Math.min(pts.length,80);n++){
+    const [x,y]=pts[Math.floor(((n*.618+.42)%1)*pts.length)];
+    if(x<32||x>w-32||y<25||y>h-25||used.some(p=>Math.abs(x-p[0])<82&&Math.abs(y-p[1])<43))continue;
+    if(avoid.some(r=>x+box.left+30>r.left&&x+box.left-30<r.right&&y+box.top+17>r.top&&y+box.top-17<r.bottom))continue;
+    if([0,-23,23].some(u=>[0,-11,11].some(v=>landAt(map.containerPointToLatLng([x+u,y+v])))))continue;
+    used.push([x,y]);ctx.fillStyle='#031321ed';ctx.beginPath();ctx.roundRect(x-25,y-11,50,22,7);ctx.fill();
+    ctx.fillStyle=color(t);ctx.fillText(t.toFixed(1)+'°',x,y+4.5);break;
+   }
+  }
+  ctx.restore();
+ }
+ function currents(w,h){
+  const scale=Math.min(1,Math.sqrt(1400000/(w*h)));
+  stream.width=Math.round(w*scale);stream.height=Math.round(h*scale);
+  stream.style.cssText='position:absolute;width:'+w+'px;height:'+h+'px';
+  L.DomUtil.setPosition(stream,map.containerPointToLayerPoint([0,0]));
+  const g=stream.getContext('2d'),mask=document.createElement('canvas');
+  mask.width=stream.width;mask.height=stream.height;
+  const m=mask.getContext('2d');m.scale(scale,scale);m.fillRect(0,0,w,h);
+  maskLand(m);
+  const area=bounds(data),nw=map.latLngToContainerPoint(area.getNorthWest()),se=map.latLngToContainerPoint(area.getSouthEast());
+  const l=Math.max(0,nw.x),r=Math.min(w,se.x),top=Math.max(0,nw.y),bot=Math.min(h,se.y);
+  if(l>=r||top>=bot)return;
+  const field=(x,y)=>{const ll=map.containerPointToLatLng([x,y]);return velocity((ll.lng-data.west)/data.dx,(ll.lat-data.south)/data.dy)};
+  // Mask unavailable model cells as well as land.
+  const {nx,ny,cells}=data;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const cell=cells[j*nx+i];if(cell?.[1][idx]!=null&&(!cell[1][idx]||cell[2][idx]!=null))continue;
+   const a=map.latLngToContainerPoint(point(data,i-.5,j+.5)),b=map.latLngToContainerPoint(point(data,i+.5,j-.5));
+   m.clearRect(a.x,a.y,b.x-a.x,b.y-a.y);
+  }
+  const trails=[],gap=Math.max(38,Math.sqrt((r-l)*(bot-top)/520));
+  let seed=17;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let y=top;y<bot;y+=gap)for(let x=l;x<r;x+=gap){
+   const px=x+rand()*Math.min(gap,r-x),py=y+rand()*Math.min(gap,bot-y),v=field(px,py);
+   if(!v||v[0]<.001||v[1]==null)continue;
+   const s=v[0],a=(v[1]-90)*Math.PI/180;
+   trails.push({px,py,s,a,len:11+Math.min(24,s*14),phase:rand()*80,arrow:rand()<.22,col:s<.8?'#74b8ff':s<1.35?'#40ffe0':'#ffca55'});
+  }
+  if(!trails.length)return;
+  g.scale(scale,scale);g.beginPath();g.rect(l,top,r-l,bot-top);g.clip();g.lineCap='round';
+  let last=-100;
+  function frame(time){
+   if(cfg.motion)animation=requestAnimationFrame(frame);
+   if(document.hidden||time-last<48)return;
+   last=time;g.clearRect(0,0,w,h);
+   for(const p of trails){
+    const n=cfg.motion?(p.phase+time*.028*Math.min(p.s,4))%80:40;
+    g.save();g.translate(p.px,p.py);g.rotate(p.a);g.translate(n-40+p.len/2,0);
+    g.globalAlpha=Math.min(1,n/14,(80-n)/14);
+    const grad=g.createLinearGradient(-p.len,0,0,0);grad.addColorStop(0,p.col+'00');grad.addColorStop(1,p.col);
+    g.strokeStyle=grad;g.lineWidth=2.5;g.beginPath();g.moveTo(-p.len,0);g.lineTo(0,0);g.stroke();
+    if(p.arrow||!cfg.motion){g.strokeStyle=p.col;g.lineWidth=1.8;g.beginPath();g.moveTo(-5,-4);g.lineTo(0,0);g.lineTo(-5,4);g.stroke()}
+    g.restore();
+   }
+   g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0,w,h);g.globalCompositeOperation='source-over';
+  }
+  frame(performance.now());
+ }
+
+ function sample(x,y,temperatureOnly=false){
   const {nx,ny,cells}=data;
   if(x<0||x>nx-1||y<0||y>ny-1)return null;
   const i=Math.round(y)*nx+Math.round(x),near=cells[i];
   const satelliteTemp=usingMur()?murAt(x,y):null;
+  if(temperatureOnly&&usingMur())return satelliteTemp;
   if(!near)return [satelliteTemp?.[0]??null,null,null,satelliteTemp?.[1]];
   let t=null;
   if(!usingMur()&&near[0][idx]!=null){
    const a=Math.min(nx-2,Math.floor(x)),b=Math.min(ny-2,Math.floor(y)),fx=x-a,fy=y-b;
    let sum=0,w=0;
    for(let j=0;j<=1;j++)for(let k=0;k<=1;k++){
-    const v=cells[(b+j)*nx+a+k][0][idx];
+    const v=cells[(b+j)*nx+a+k]?.[0][idx];
     if(v!=null){const m=(k?fx:1-fx)*(j?fy:1-fy);sum+=v*m;w+=m}
    }
    if(w)t=sum/w;
   }
-  return [usingMur()?satelliteTemp?.[0]??null:t,near[1][idx],near[2][idx],satelliteTemp?.[1]];
+  return [usingMur()?satelliteTemp?.[0]??null:t,...(temperatureOnly?[]:velocity(x,y)??[null,null]),satelliteTemp?.[1]];
  }
  function probe(ll){if(landAt(ll))return null;return sample((ll.lng-data.west)/data.dx,(ll.lat-data.south)/data.dy)}
  const speed=v=>convertSpeed(v).toFixed(1)+' '+currentSpeedUnit();
@@ -2902,6 +3039,7 @@ const ocean=(()=>{
   lastHourly=hourly();lastSatellite=hasMur();
   visibilityControls();
   if(popup){map.closePopup(popup);popup=null}
+  cancelAnimationFrame(animation);stream.style.display='none';
   dots.replaceChildren();canvas.style.display='none';badge.hidden=true;
   if(!enabled()||selecting||planner.editing())return;
   if(follow||idx<current())idx=current();
@@ -2911,7 +3049,8 @@ const ocean=(()=>{
   const showHour=hourly()&&(cfg.flow||!nasa);
   badge.innerHTML=visible?(nasa?'<b>NASA MUR · '+dayLabel()+'</b>':'')+
    (showHour?'<div>'+(nasa?'Currents':'Forecast')+' · '+fmt(data.time[idx])+'</div>':'')+
-   (cfg.heat?legend:'')+(showHour?'<div>Open-Meteo · Copernicus</div>':'')+
+   (cfg.heat?(cfg.seaStyle==='lines'?'<div class="seaKey"></div>':legend):'')+
+   (cfg.flow&&hourly()&&cfg.flowStyle==='trails'?'<div class="flowKey"><span style="color:#74b8ff">●</span> &lt;'+convertSpeed(.8).toFixed(2)+' &nbsp;<span style="color:#40ffe0">●</span> '+convertSpeed(.8).toFixed(2)+'–'+convertSpeed(1.35).toFixed(2)+' &nbsp;<span style="color:#ffca55">●</span> ≥'+convertSpeed(1.35).toFixed(2)+' '+currentSpeedUnit()+'</div>':'')+(showHour?'<div>Open-Meteo · Copernicus</div>':'')+
    (map.hasLayer(fallback)?'<div>© OpenStreetMap contributors</div>':''):'Outside saved area · Ocean';
   if(!visible)return;
   const {x:w,y:h}=map.getSize();if(!w||!h)return;
@@ -2920,20 +3059,22 @@ const ocean=(()=>{
   canvas.width=w*ratio;canvas.height=h*ratio;canvas.style.width=w+'px';canvas.style.height=h+'px';
   canvas.style.display='block';
   const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
-  if(cfg.heat){
+  if(cfg.heat&&cfg.seaStyle==='lines')contours(ctx,w,h);
+  else if(cfg.heat){
    const heat=document.createElement('canvas'),a=heat.width=Math.ceil(w/3),b=heat.height=Math.ceil(h/3),g=heat.getContext('2d'),im=g.createImageData(a,b);
    const xs=Array.from({length:a},(_,x)=>(map.containerPointToLatLng([(x+.5)*w/a,0]).lng-data.west)/data.dx);
    for(let y=0;y<b;y++){
     const fy=(map.containerPointToLatLng([0,(y+.5)*h/b]).lat-data.south)/data.dy;
     for(let x=0;x<a;x++){
-     const result=sample(xs[x],fy),t=result?.[0];if(t==null)continue;
+     const result=sample(xs[x],fy,true),t=result?.[0];if(t==null)continue;
      const colour=ramp[clamp(Math.round((t-8)*300/16),0,300)],k=(y*a+x)*4;
      im.data[k]=colour[0];im.data[k+1]=colour[1];im.data[k+2]=colour[2];im.data[k+3]=255;
     }
    }
    g.putImageData(im,0,0);ctx.globalAlpha=cfg.alpha/100;ctx.drawImage(heat,0,0,w,h);ctx.globalAlpha=1;
   }
-  if(cfg.flow&&hourly()){
+  if(cfg.flow&&hourly()&&cfg.flowStyle==='trails')currents(w,h);
+  else if(cfg.flow&&hourly()){
    ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineJoin='round';
    const top=map.getContainer().getBoundingClientRect().top;
    const reserved=[...document.querySelectorAll('.lefttools,.righttools,.info,#viewButtons,.bottom,.top,#oceanBadge,#clearMeasurement:not([hidden])')].map(el=>el.getBoundingClientRect());
@@ -2996,10 +3137,17 @@ const ocean=(()=>{
    ${hours?`<label for="oTime"><span id="oTimeTitle">Forecast · local</span> <output id="oWhen">${fmt(data.time[idx])}</output></label>
    <input type="range" id="oTime" min="${current()}" max="47" value="${idx}" aria-label="Forecast hour">`:''}
    ${ok?'<div class="grid">'+(hours?'<button class="tile" id="oNow">Current hour</button>':'')+'<button class="tile" id="oFit">View saved area</button></div>':''}
-   <div class="choices">${choice('heat','Sea temperature')}${choice('flow','Currents')}${choice('speed','Speed labels')}${choice('motion','Animate flow')}</div>
-   <label for="oAlpha">Heatmap opacity <output id="oOpacity">${cfg.alpha}%</output></label>
-   <input type="range" id="oAlpha" min="10" max="90" value="${cfg.alpha}">${legend}
-   <p>Tap for temperature and current details. Arrows point with the hourly modelled current. Blank areas have no coverage.</p>
+   <div class="choices">${choice('heat','Sea temperature')}${choice('flow','Currents')}</div>
+   <label for="oSeaStyle">Temperature display</label>
+   <select id="oSeaStyle"><option value="lines">Temperature contours</option><option value="heat">Smooth heatmap</option></select>
+   <div id="oSteps"><label for="oInterval">Contour interval</label>
+   <select id="oInterval"><option value="0.5">0.5°C</option><option value="1">1°C</option><option value="2">2°C</option></select></div>
+   <label for="oAlpha">Temperature opacity <output id="oOpacity">${cfg.alpha}%</output></label>
+   <input type="range" id="oAlpha" min="10" max="90" value="${cfg.alpha}">
+   <label for="oFlowStyle">Current display</label>
+   <select id="oFlowStyle"><option value="trails">Current trails</option><option value="arrows">Arrows</option></select>
+   <div class="choices">${choice('motion','Animate flow')}${choice('speed','Speed labels')}</div>
+   <p>Tap the water for readings. Contours connect equal temperatures. Trail colour shows speed and trails move with the modelled current. Blank areas may lack data.</p>
    <button class="primary wide" id="oDone">Back to chart</button>
    <p>Open-Meteo model grid ≈8 km. NASA MUR is a daily satellite-based analysis at about 1 km, displayed from colour bands. The shoreline mask is approximate. Conditions can change between updates. Do not use for navigation. Times are local.</p>
    <details><summary>Shoreline data and licences</summary><p>Southern Africa (10–40° E, 20–40° S) · <a href="https://github.com/GenericMappingTools/gshhg-gmt/releases/tag/2.3.7" target="_blank" rel="noopener">GSHHG 2.3.7</a> · Wessel and Smith, University of Hawaii and NOAA. Regional level-1 polygons clipped to 10° tiles, rounded and delta encoded for this release. Shoreline data licensed under LGPL v3 or later. Elsewhere · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth 1:10m</a>, public domain.</p><pre style="white-space:pre-wrap;font-size:11px">&#36;LastChangedDate: 2013-11-24 09:26:07 -1000 (Sun, 24 Nov 2013) &#36;
@@ -3883,11 +4031,19 @@ Public License instead of this License.  But first, please read
     if(hours)$('#oTimeTitle').textContent=usingMur()?'Currents · local':'Forecast · local';
    }
    $('#oflow').disabled=ok&&!hours;
+   $('#oSeaStyle').value=cfg.seaStyle;$('#oSeaStyle').disabled=!cfg.heat;
+   $('#oSteps').hidden=cfg.seaStyle!=='lines';
+   $('#oInterval').value=cfg.interval;$('#oInterval').disabled=!cfg.heat;
+   $('#oFlowStyle').value=cfg.flowStyle;$('#oFlowStyle').disabled=!cfg.flow||ok&&!hours;
+   $('#ospeed').parentElement.style.display=cfg.flowStyle==='trails'?'none':'';
    $('#omotion').disabled=$('#ospeed').disabled=!cfg.flow||ok&&!hours;$('#oAlpha').disabled=!cfg.heat;
    $('#oOpacity').textContent=cfg.alpha+'%';
   }
   sync();
   for(const k of ['heat','flow','speed','motion'])$('#o'+k).onchange=e=>{cfg[k]=e.target.checked;if(cfg[k]&&(k==="heat"||k==="flow"))cfg.hidden=false;save();sync();draw()};
+  for(const [id,prop] of [['oSeaStyle','seaStyle'],['oInterval','interval'],['oFlowStyle','flowStyle']]){
+   $('#'+id).onchange=e=>{cfg[prop]=prop==='interval'?+e.target.value:e.target.value;save();sync();draw()};
+  }
   let alphaFrame;$('#oAlpha').oninput=e=>{cfg.alpha=+e.target.value;sync();if(!alphaFrame)alphaFrame=requestAnimationFrame(()=>{alphaFrame=null;draw()})};
   $('#oAlpha').onchange=save;
   if(hours){
@@ -4309,8 +4465,8 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='10.5.1')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.5.1 ready offline');
+  if(e.data.version!=='10.6.0')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.6.0 ready offline');
  });
  sw.addEventListener('controllerchange',check);
  const register=()=>sw.register('./sw.js?cape-nav=1050',{updateViaCache:'none'}).then(check).catch(()=>{});

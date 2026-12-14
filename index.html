@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.5.2</title>
+<title>WestCoast Plotter 9.5.3</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -60,6 +60,9 @@ label,.brand small,.status,.info .small,.tool .sub,.tile span{color:var(--muted)
 .theme-swatch{width:38px;height:38px;border-radius:8px;border:1px solid #ffffff66;flex:0 0 38px;box-shadow:inset 0 0 0 8px #0002}
 .theme-copy{flex:1}.theme-copy small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
 
+#clearMeasurement{position:absolute;z-index:650;top:12px;left:50%;transform:translateX(-50%);border-color:#ffd166;min-height:44px;max-width:calc(100% - 168px);font-size:13px}
+#clearMeasurement[hidden]{display:none}
+#toast{pointer-events:none}
 </style>
 </head>
 <body>
@@ -67,6 +70,7 @@ label,.brand small,.status,.info .small,.tool .sub,.tile span{color:var(--muted)
  <header class="top"><div class="brand">WESTCOAST <small>MARINE PLOTTER</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
   <div id="map"></div>
+  <button type="button" class="tool" id="clearMeasurement" hidden>Cancel measurement</button>
   <div class="hud lefttools">
    <button class="tool" id="zoomIn">＋<span class="sub">ZOOM IN</span></button><button class="tool" id="zoomOut">－<span class="sub">ZOOM OUT</span></button>
    <button class="tool" id="locate">◎<span class="sub">MY GPS</span></button>
@@ -174,7 +178,7 @@ map.on('click',e=>{
   store.measurePts=[store.measureA.getLatLng(),store.measureB.getLatLng()];
   store.measureLine=L.polyline(store.measurePts,{color:'#ffd166',weight:3,dashArray:'7 5'}).addTo(store.measureLayer);
   store.measureDistanceLabel=L.marker(e.latlng,{interactive:false,icon:L.divIcon({className:'measure-distance-label',html:'',iconSize:null})}).addTo(store.measureLayer);
-  store.measure=false;updateMeasurement();toast('Measurement ready · drag A or B to adjust');
+  store.measure=false;$('#clearMeasurement').textContent='✕ Clear measurement';updateMeasurement();toast('Measurement ready · drag A or B to adjust');
  }
 });
 function updateMeasurement(){
@@ -186,9 +190,21 @@ function updateMeasurement(){
  store.measureDistanceLabel.setLatLng(mid);
  store.measureDistanceLabel.setIcon(L.divIcon({className:'measure-distance-label',html:formatDistance(nm),iconSize:null}));
 }
+function clearMeasurement(){
+ store.measure=false;
+ store.measureLayer.clearLayers();
+ store.measurePts=[];
+ store.measureA=store.measureB=store.measureLine=store.measureDistanceLabel=null;
+ $('#clearMeasurement').hidden=true;
+ $('#toast').style.display='none';
+}
+$('#clearMeasurement').onclick=clearMeasurement;
 function startMeasurement(){
- if(store.measureLayer)store.measureLayer.clearLayers();
- store.measureA=null;store.measureB=null;store.measureLine=null;store.measureDistanceLabel=null;store.measurePts=[];store.measure=true;
+ clearMeasurement();
+ store.measure=true;
+ const button=$('#clearMeasurement');
+ button.textContent='✕ Cancel measurement';
+ button.hidden=false;
  toast('Tap chart to place A, then B');
 }
 function markerMenu(ll){showPanel('Add marker',`<p>Position: ${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}</p><div class="grid">${['Waypoint','Snoek','Crayfish','Galjoen','Harders','Hotnots','MOB'].map(k=>`<button class="tile" data-kind="${k}"><strong>${({Waypoint:'📍',Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',MOB:'🆘'})[k]} ${k}</strong><span>Save at selected position</span></button>`).join('')}</div><label>Optional note</label><input id="marknote" placeholder="Bait, depth, conditions...">`);$('#panelbody').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{addMarker(ll,b.dataset.kind,$('#marknote').value);closePanel()})}

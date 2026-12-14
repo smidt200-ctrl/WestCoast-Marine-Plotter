@@ -4,7 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.7.6</title>
+<title>Cape Nav 9.7.7</title>
+<link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Cape Nav">
+<meta name="application-name" content="Cape Nav">
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -305,7 +309,7 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">WESTCOAST <small>MARINE PLOTTER</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand">CAPE NAV <small>MARINE PLOTTER</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
   <div id="map"></div>
 <div id="pickSurface"><div id="pickBox"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i><output id="pickSize"></output></div></div>
@@ -632,7 +636,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.7.6',`
+function settings(){showPanel('Plotter setup · 9.7.7',`
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -743,7 +747,7 @@ const capture=(()=>{
  const pad=n=>String(n).padStart(2,'0');
  function filename(ext){
   const t=new Date();
-  return 'WestCoast-'+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+'-'+pad(t.getHours())+pad(t.getMinutes())+pad(t.getSeconds())+'.'+ext;
+  return 'Cape-Nav-'+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+'-'+pad(t.getHours())+pad(t.getMinutes())+pad(t.getSeconds())+'.'+ext;
  }
  function saveCapture(blob,ext){
   if(!blob||!blob.size)throw Error('No capture was produced.');
@@ -1194,8 +1198,8 @@ const planner=(()=>{
  return {list,position,add,refresh,navigateMark,pauseFollow,markChanged,directTo:m=>mode==='direct'&&destination===m,editing:()=>mode==='edit',busy:()=>!!mode};
 })();
 
-function exportMarks(){let fc={type:'FeatureCollection',features:store.marks.map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lng,m.lat]},properties:{kind:m.kind,name:m.name,time:m.time}}))};download('westcoast-waypoints.geojson',JSON.stringify(fc,null,2),'application/geo+json')}
-function exportTrack(){if(!store.track.length)return toast('No GPS track recorded');let pts=store.track.map(p=>`<trkpt lat="${p.lat}" lon="${p.lng}"><time>${p.time}</time></trkpt>`).join('');download('westcoast-track.gpx',`<?xml version="1.0"?><gpx version="1.1" creator="WestCoast Plotter"><trk><name>Recorded track</name><trkseg>${pts}</trkseg></trk></gpx>`,'application/gpx+xml')}
+function exportMarks(){let fc={type:'FeatureCollection',features:store.marks.map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lng,m.lat]},properties:{kind:m.kind,name:m.name,time:m.time}}))};download('cape-nav-waypoints.geojson',JSON.stringify(fc,null,2),'application/geo+json')}
+function exportTrack(){if(!store.track.length)return toast('No GPS track recorded');let pts=store.track.map(p=>`<trkpt lat="${p.lat}" lon="${p.lng}"><time>${p.time}</time></trkpt>`).join('');download('cape-nav-track.gpx',`<?xml version="1.0"?><gpx version="1.1" creator="Cape Nav"><trk><name>Recorded track</name><trkseg>${pts}</trkseg></trk></gpx>`,'application/gpx+xml')}
 function download(n,s,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
 function toggleTrack(){store.tracking=!store.tracking;$("#track .sub").textContent=store.tracking?"STOP":"TRACK";$('#track').style.borderColor=store.tracking?'#ff625d':'#31536a';toast(store.tracking?'Track recording started':'Track recording stopped')}
 $('#track').onclick=toggleTrack;$('#zoomIn').onclick=()=>map.zoomIn();$('#zoomOut').onclick=()=>map.zoomOut();$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#mark').onclick=()=>{if(store.gps)markerMenu(L.latLng(store.gps));else markerMenu(map.getCenter())};$('#layers').onclick=charts;

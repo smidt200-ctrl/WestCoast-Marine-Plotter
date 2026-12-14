@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
+<link rel="manifest" href="manifest.webmanifest">
+<title>WestCoast Plotter</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}.top{height:54px;background:#061321;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 12px;z-index:800}
+.brand{font-weight:800;letter-spacing:.08em;font-size:14px;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.18em;font-weight:600}
+.status{margin-left:auto;display:flex;gap:12px;color:var(--muted);font-size:11px;align-items:center}.dot{width:7px;height:7px;background:#efaa38;border-radius:50%;display:inline-block;margin-right:4px}
+#mapwrap{position:relative;flex:1;min-height:0;background:#0a2031}#map{height:100%;width:100%;background:#0a2031}
+.leaflet-control-attribution{display:none!important}.leaflet-control-zoom{display:none}
+.hud{position:absolute;z-index:600;pointer-events:none}.hud>*{pointer-events:auto}
+.lefttools{top:12px;left:12px;display:flex;flex-direction:column;gap:7px}.righttools{top:12px;right:12px;display:flex;flex-direction:column;gap:7px}
+.tool,.action{background:rgba(7,23,37,.94);border:1px solid #31536a;color:var(--txt);border-radius:9px;min-width:43px;min-height:43px;padding:8px 10px;font-weight:700;box-shadow:0 3px 12px #0005}.tool:active,.action:active{background:#17415b}.tool .sub{display:block;font-size:9px;color:var(--muted);font-weight:500}
+.info{left:12px;bottom:12px;background:rgba(5,19,31,.94);border:1px solid #31536a;border-radius:10px;padding:9px 12px;min-width:165px;font-variant-numeric:tabular-nums}
+.info .big{font-size:21px;font-weight:800}.info .small{font-size:10px;color:var(--muted)}
+.scale{right:12px;bottom:15px;background:#071522dd;padding:6px 9px;border-radius:6px;font-size:10px;color:#d5e5ef}
+.bottom{height:64px;display:flex;background:#061321;border-top:1px solid var(--line);justify-content:space-around;align-items:center;z-index:800}
+.navbtn{background:none;border:0;color:#a9c0d0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;min-width:54px}.navbtn b{font-size:19px}.navbtn.active{color:#35c5df}
+.panel{position:absolute;z-index:1000;inset:8% 4% 8%;background:#091d2e;border:1px solid #34566c;border-radius:15px;box-shadow:0 12px 50px #000b;padding:16px;display:none;overflow:auto}.panel.open{display:block}
+.panel h2{font-size:17px;margin:0 0 14px}.close{float:right;background:#18374d;border:0;color:white;border-radius:8px;padding:7px 11px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{background:#102b41;border:1px solid #294b62;border-radius:10px;padding:12px;color:var(--txt);text-align:left}.tile strong{display:block;margin-bottom:4px}.tile span{font-size:11px;color:var(--muted)}
+input,select,textarea{background:#071725;border:1px solid #31536a;color:white;border-radius:8px;padding:10px;width:100%;margin:6px 0 12px}
+label{font-size:11px;color:#9bb4c6}.wide{width:100%;margin:5px 0}.primary{background:#087e9b;border:0;color:white;border-radius:8px;padding:12px;font-weight:800}.warn{background:#7a342e}
+.palette{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #294b62;border-radius:9px;margin:6px 0}.swatch{width:28px;height:28px;border-radius:7px;border:1px solid #ffffff55}
+.marker-icon{font-size:23px;text-shadow:0 1px 3px #000}
+.mark-row{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.mark-row .mark-list-icon{font-size:20px;vertical-align:middle;margin-right:5px}.mark-row .popupbtn{margin-right:6px}
+#toast{position:absolute;z-index:1300;bottom:78px;left:50%;transform:translateX(-50%);background:#0a263b;border:1px solid #3c718c;padding:10px 14px;border-radius:10px;display:none;white-space:nowrap}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0b2235;color:#eaf5fb}.leaflet-popup-content{margin:12px}.popupbtn{background:#087e9b;color:white;border:0;border-radius:6px;padding:7px;margin-top:6px}
+#file{display:none}
+.measure-flag{background:transparent;border:0}.measure-flag span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:2px solid #fff;border-radius:50%;background:#d79a16;color:#071522;font-weight:900;box-shadow:0 2px 8px #0009}.measure-flag-b span{background:#168fc5}.measure-distance-label{background:#071522eF;border:1px solid #ffd166;border-radius:7px;color:#fff;padding:5px 8px;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px #0009}
+@media(min-width:800px){.panel{inset:10% 28%}.top{height:60px}.bottom{height:58px}}
+
+/* Full-screen colour themes */
+:root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d;--top:#061321;--nav:#061321;--surface:#071725;--toolbg:rgba(7,23,37,.94);--infobg:rgba(5,19,31,.94);--mapbg:#0a2031;--popup:#0b2235;--map-hue:190deg;--map-sat:2.2;--map-bright:.78}
+.top,.bottom{background:var(--top)}
+#mapwrap,#map{background:var(--mapbg)}
+.tool,.action{background:var(--toolbg);border-color:var(--line);color:var(--txt)}
+.tool:active,.action:active{background:var(--panel2)}
+.info{background:var(--infobg);border-color:var(--line)}
+.scale{background:var(--panel);color:var(--txt);border:1px solid var(--line)}
+.navbtn{color:var(--muted)}.navbtn.active{color:var(--accent)}
+.panel{background:var(--panel);border-color:var(--line)}
+.close{background:var(--panel2);color:var(--txt)}
+.tile{background:var(--panel2);border-color:var(--line);color:var(--txt)}
+input,select,textarea{background:var(--surface);border-color:var(--line);color:var(--txt)}
+label,.brand small,.status,.info .small,.tool .sub,.tile span{color:var(--muted)}
+.primary,.popupbtn{background:var(--accent);color:#fff}
+.palette{border-color:var(--line);cursor:pointer}.palette.selected{outline:2px solid var(--accent);background:var(--panel2)}
+#toast{background:var(--panel);border-color:var(--accent);color:var(--txt)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--popup);color:var(--txt)}
+/* Recolour chart tiles with a hue offset that compensates for sepia base tone. */
+.leaflet-tile-pane{filter:var(--map-filter,grayscale(1) sepia(1) saturate(var(--map-sat)) hue-rotate(var(--map-hue)) brightness(var(--map-bright)));}
+.leaflet-overlay-pane,.leaflet-marker-pane,.leaflet-shadow-pane{filter:none}
+.theme-swatch{width:38px;height:38px;border-radius:8px;border:1px solid #ffffff66;flex:0 0 38px;box-shadow:inset 0 0 0 8px #0002}
+.theme-copy{flex:1}.theme-copy small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+
+</style>
+</head>
+<body>
+<div id="app">
+ <header class="top"><div class="brand">WESTCOAST <small>MARINE PLOTTER</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <main id="mapwrap">
+  <div id="map"></div>
+  <div class="hud lefttools">
+   <button class="tool" id="zoomIn">＋<span class="sub">ZOOM IN</span></button><button class="tool" id="zoomOut">－<span class="sub">ZOOM OUT</span></button>
+   <button class="tool" id="locate">◎<span class="sub">MY GPS</span></button>
+   <button class="tool" id="measure">↔<span class="sub">MEASURE</span></button>
+  </div>
+  <div class="hud righttools">
+   <button class="tool" id="layers">▤<span class="sub">CHARTS</span></button>
+   <button class="tool" id="mark">⚑<span class="sub">MARK</span></button>
+   <button class="tool" id="track">●<span class="sub">TRACK</span></button>
+  </div>
+  <div class="hud info"><div class="small">SPEED OVER GROUND</div><div class="big"><span id="sog">0.0</span> <span id="speedUnit" style="font-size:11px">kn</span></div><div class="small">POSITION <span id="coords">GPS unavailable</span></div></div>
+  <div class="hud scale" id="scale">OFFLINE CHART</div>
+  <div id="toast"></div>
+  <section class="panel" id="menu"><button class="close" data-close>✕</button><h2 id="paneltitle">Plotter menu</h2><div id="panelbody"></div></section>
+ </main>
+ <nav class="bottom">
+  <button class="navbtn active" data-page="chart"><b>⌖</b>CHART</button><button class="navbtn" data-page="waypoints"><b>⚑</b>MARKS</button><button class="navbtn" data-page="routes"><b>⌁</b>ROUTES</button><button class="navbtn" data-page="tools"><b>▦</b>TOOLS</button><button class="navbtn" data-page="settings"><b>⚙</b>SETUP</button>
+ </nav>
+</div>
+<input type="file" id="file" accept=".mbtiles,application/octet-stream">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script>
+const $=s=>document.querySelector(s), store={marks:JSON.parse(localStorage.getItem('wcp_marks')||'[]'),palette:localStorage.getItem('wcp_theme')||localStorage.getItem('wcp_palette')||'Deep Blue',track:[],tracking:false,measure:false,measurePts:[],gps:null,db:null,tileTable:'tiles',tileFormat:'png',tileLayer:null,tileStmt:null,chartName:'',map:null,vectorHours:Number(localStorage.getItem('wcp_vector_hours')||0),units:{distance:localStorage.getItem('wcp_unit_distance')||'nm',speed:localStorage.getItem('wcp_unit_speed')||'kn',depth:localStorage.getItem('wcp_unit_depth')||'m'},vectorLine:null,vectorTip:null,sogKnots:0,course:null,lastFix:null};
+const palettes={
+ 'Original':{bg:'#071522',panel:'#0c2235',panel2:'#102b41',line:'#24465e',txt:'#e8f3fa',muted:'#9bb4c6',accent:'#25b9d4',danger:'#ff625d',top:'#061321',nav:'#061321',surface:'#071725',toolbg:'rgba(7,23,37,.94)',infobg:'rgba(5,19,31,.94)',mapbg:'#0a2031',popup:'#0b2235',hue:'0deg',sat:'1',bright:'1',mapFilter:'none',swatch:'#25b9d4'},
+ 'Sharp Green':{bg:'#020f08',panel:'#061b0d',panel2:'#0b2a13',line:'#1b7a35',txt:'#e5ffe9',muted:'#83c995',accent:'#39ff58',danger:'#ff5757',top:'#010904',nav:'#010904',surface:'#031109',toolbg:'rgba(2,18,8,.96)',infobg:'rgba(1,14,6,.96)',mapbg:'#03180a',popup:'#061b0d',hue:'85deg',sat:'5',bright:'.62',swatch:'#39ff58'},
+ 'Dark Blue':{bg:'#030407',panel:'#080d18',panel2:'#101b2d',line:'#164b91',txt:'#edf5ff',muted:'#8da9cc',accent:'#168bff',danger:'#ff5268',top:'#010204',nav:'#010204',surface:'#050912',toolbg:'rgba(3,5,10,.98)',infobg:'rgba(2,4,8,.98)',mapbg:'#02050b',popup:'#080d18',hue:'175deg',sat:'5.5',bright:'.58',swatch:'#168bff'},
+ 'Red Night':{bg:'#050102',panel:'#120308',panel2:'#24050d',line:'#8f1230',txt:'#fff0f3',muted:'#d68a9b',accent:'#ff1744',danger:'#ff5364',top:'#020001',nav:'#020001',surface:'#090105',toolbg:'rgba(5,0,2,.98)',infobg:'rgba(3,0,1,.98)',mapbg:'#080104',popup:'#120308',hue:'325deg',sat:'8',bright:'.48',swatch:'#ff1744'},
+ 'Calm Sea':{bg:'#101d25',panel:'#1b303a',panel2:'#29434d',line:'#45636b',txt:'#e8f1ee',muted:'#a8bfba',accent:'#79c8b6',danger:'#e87970',top:'#0c171e',nav:'#0c171e',surface:'#14252d',toolbg:'rgba(16,29,37,.96)',infobg:'rgba(12,23,30,.94)',mapbg:'#dce7e2',popup:'#1b303a',hue:'0deg',sat:'1',bright:'1',mapFilter:'none',swatch:'#79c8b6'},
+ 'Eco Marine':{bg:'#122019',panel:'#20352a',panel2:'#304b3a',line:'#58745d',txt:'#edf3e8',muted:'#b3c5a8',accent:'#a4c96b',danger:'#e47b68',top:'#0d1812',nav:'#0d1812',surface:'#19291f',toolbg:'rgba(18,32,25,.96)',infobg:'rgba(13,24,18,.95)',mapbg:'#e1e6d5',popup:'#20352a',hue:'0deg',sat:'1',bright:'1',mapFilter:'none',swatch:'#a4c96b'},
+ 'Amber':{bg:'#160e02',panel:'#241704',panel2:'#392609',line:'#8a5b18',txt:'#fff2d6',muted:'#d4b77e',accent:'#ffb52e',danger:'#ff684d',top:'#100a01',nav:'#100a01',surface:'#1b1102',toolbg:'rgba(21,13,2,.96)',infobg:'rgba(17,10,1,.96)',mapbg:'#201504',popup:'#241704',hue:'5deg',sat:'4.5',bright:'.62',swatch:'#ffb52e'},
+ 'Classic Marine':{bg:'#071522',panel:'#0c2235',panel2:'#102b41',line:'#24465e',txt:'#e8f3fa',muted:'#9bb4c6',accent:'#25b9d4',danger:'#ff625d',top:'#061321',nav:'#061321',surface:'#071725',toolbg:'rgba(7,23,37,.94)',infobg:'rgba(5,19,31,.94)',mapbg:'#0a2031',popup:'#0b2235',hue:'160deg',sat:'2.2',bright:'.78',swatch:'#25b9d4'}
+};
+function toast(t){let e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2400)}
+function save(){localStorage.setItem('wcp_marks',JSON.stringify(store.marks))}
+const markIcons={Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',Waypoint:'📍',MOB:'🆘'};
+function markerIcon(kind){return L.divIcon({html:`<span class="marker-icon">${markIcons[kind]||'📍'}</span>`,className:'',iconSize:[28,28],iconAnchor:[14,14]})}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let markLayer=null;
+function renderMapMarkers(){
+ markLayer.clearLayers();
+ store.marks.forEach(m=>{
+  const when=m.time?new Date(m.time).toLocaleString():'Date/time unavailable';
+  const popup=`<b>${escapeHtml(markIcons[m.kind]||'📍')} ${escapeHtml(m.kind||'Waypoint')}</b><br>${Number(m.lat).toFixed(6)}, ${Number(m.lng).toFixed(6)}<br>${escapeHtml(when)}<br>${escapeHtml(m.name||'')}`;
+  L.marker([m.lat,m.lng],{icon:markerIcon(m.kind)}).addTo(markLayer).bindPopup(popup);
+ });
+}
+function addMarker(latlng,kind='Waypoint',name=''){
+ let m={lat:latlng.lat,lng:latlng.lng,kind,name:name||kind,time:new Date().toISOString()};
+ store.marks.push(m);save();renderMapMarkers();toast(kind+' saved');
+}
+function showPanel(title,html){$('#paneltitle').textContent=title;$('#panelbody').innerHTML=html;$('#menu').classList.add('open')}
+function closePanel(){$('#menu').classList.remove('open')}
+const map=L.map('map',{
+ zoomControl:false,attributionControl:false,center:[-33.05,17.95],zoom:8,preferCanvas:true,
+ zoomAnimation:true,fadeAnimation:false,markerZoomAnimation:true,
+ inertia:true,zoomSnap:1,zoomDelta:1,wheelDebounceTime:40,wheelPxPerZoomLevel:80
+});
+store.map=map;
+markLayer=L.layerGroup().addTo(map);
+store.vectorLayer=L.layerGroup().addTo(map);
+store.measureLayer=L.layerGroup().addTo(map);
+store.measureLine=null;store.measureDistanceLabel=null;
+renderMapMarkers();
+function bearingBetween(a,b){
+ const rad=Math.PI/180, p1=a[0]*rad, p2=b[0]*rad, dl=(b[1]-a[1])*rad;
+ const y=Math.sin(dl)*Math.cos(p2), x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+ return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function destinationPoint(start,bearing,distanceM){
+ const R=6371000, rad=Math.PI/180, br=bearing*rad, d=distanceM/R, lat1=start[0]*rad, lon1=start[1]*rad;
+ const lat2=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(br));
+ const lon2=lon1+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(lat1),Math.cos(d)-Math.sin(lat1)*Math.sin(lat2));
+ return [lat2/rad,((lon2/rad+540)%360)-180];
+}
+function clearVector(){if(store.vectorLayer)store.vectorLayer.clearLayers();store.vectorLine=null;store.vectorTip=null;}
+function updateVector(){
+ if(!store.vectorLayer||!store.vectorHours){clearVector();return;}
+ if(!store.gps||!Number.isFinite(store.course)||!Number.isFinite(store.sogKnots)||store.sogKnots<0.3){clearVector();return;}
+ const nm=store.sogKnots*store.vectorHours, end=destinationPoint(store.gps,store.course,nm*1852);
+ const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#25b9d4';
+ store.vectorLayer.clearLayers();
+ store.vectorLine=L.polyline([store.gps,end],{color:accent,weight:4,opacity:.95,dashArray:'10 7'}).addTo(store.vectorLayer);
+ store.vectorTip=L.circleMarker(end,{radius:6,color:'#fff',weight:2,fillColor:accent,fillOpacity:1}).addTo(store.vectorLayer);
+ store.vectorTip.bindTooltip(`${formatDistance(nm)} · ${store.vectorHours} h`,{permanent:false,direction:'top'});
+}
+function setVectorHours(value){
+ const hours=Number(value)||0;store.vectorHours=hours;localStorage.setItem('wcp_vector_hours',String(hours));updateVector();
+ const status=$('#vectorStatus');if(status)status.textContent=hours===0?'Off':(!store.gps?'Waiting for GPS fix':(!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*hours)} projected`)));
+}
+
+const fallback=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,opacity:.72,attribution:'© OpenStreetMap'}).addTo(map);
+map.on('contextmenu',e=>markerMenu(e.latlng));
+map.on('click',e=>{
+ if(!store.measure)return;
+ if(store.measurePts.length===0){
+  store.measurePts=[e.latlng];
+  store.measureA=L.marker(e.latlng,{draggable:true,icon:L.divIcon({className:'measure-flag',html:'<span>A</span>',iconSize:[34,34],iconAnchor:[17,30]}),zIndexOffset:1200}).addTo(store.measureLayer);
+  store.measureA.on('drag',updateMeasurement);store.measureA.on('dragend',updateMeasurement);
+  toast('A set · tap chart to place B');
+ }else if(store.measurePts.length===1){
+  store.measureB=L.marker(e.latlng,{draggable:true,icon:L.divIcon({className:'measure-flag measure-flag-b',html:'<span>B</span>',iconSize:[34,34],iconAnchor:[17,30]}),zIndexOffset:1200}).addTo(store.measureLayer);
+  store.measureB.on('drag',updateMeasurement);store.measureB.on('dragend',updateMeasurement);
+  store.measurePts=[store.measureA.getLatLng(),store.measureB.getLatLng()];
+  store.measureLine=L.polyline(store.measurePts,{color:'#ffd166',weight:3,dashArray:'7 5'}).addTo(store.measureLayer);
+  store.measureDistanceLabel=L.marker(e.latlng,{interactive:false,icon:L.divIcon({className:'measure-distance-label',html:'',iconSize:null})}).addTo(store.measureLayer);
+  store.measure=false;updateMeasurement();toast('Measurement ready · drag A or B to adjust');
+ }
+});
+function updateMeasurement(){
+ if(!store.measureA||!store.measureB||!store.measureLine)return;
+ const a=store.measureA.getLatLng(),b=store.measureB.getLatLng();
+ store.measureLine.setLatLngs([a,b]);
+ const nm=map.distance(a,b)/1852;
+ const mid=L.latLng((a.lat+b.lat)/2,(a.lng+b.lng)/2);
+ store.measureDistanceLabel.setLatLng(mid);
+ store.measureDistanceLabel.setIcon(L.divIcon({className:'measure-distance-label',html:formatDistance(nm),iconSize:null}));
+}
+function startMeasurement(){
+ if(store.measureLayer)store.measureLayer.clearLayers();
+ store.measureA=null;store.measureB=null;store.measureLine=null;store.measureDistanceLabel=null;store.measurePts=[];store.measure=true;
+ toast('Tap chart to place A, then B');
+}
+function markerMenu(ll){showPanel('Add marker',`<p>Position: ${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}</p><div class="grid">${['Waypoint','Snoek','Crayfish','Galjoen','Harders','Hotnots','MOB'].map(k=>`<button class="tile" data-kind="${k}"><strong>${({Waypoint:'📍',Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',MOB:'🆘'})[k]} ${k}</strong><span>Save at selected position</span></button>`).join('')}</div><label>Optional note</label><input id="marknote" placeholder="Bait, depth, conditions...">`);$('#panelbody').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{addMarker(ll,b.dataset.kind,$('#marknote').value);closePanel()})}
+function renderMarks(){
+ let rows=store.marks.map((m,index)=>({m,index})).reverse().map(({m,index})=>{
+  const icon=markIcons[m.kind]||'📍';
+  const date=m.time?new Date(m.time).toLocaleDateString():'Date unavailable';
+  const time=m.time?new Date(m.time).toLocaleTimeString():'Time unavailable';
+  const note=m.name&&m.name!==m.kind?`<span>Note: ${escapeHtml(m.name)}</span>`:'';
+  return `<div class="tile mark-row"><strong><span class="mark-list-icon">${icon}</span> ${escapeHtml(m.kind||'Waypoint')} — ${escapeHtml(m.name||m.kind||'')}</strong><span>${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}</span><span>📅 ${date} &nbsp; 🕒 ${time}</span>${note}<button class="popupbtn" data-goto="${index}">GO TO</button> <button class="popupbtn warn" data-del="${index}">DELETE</button></div>`;
+ }).join('')||'<p>No saved marks yet. Long-press the chart to add one.</p>';
+ showPanel('Saved fishing marks',rows);
+ $('#panelbody').querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{let m=store.marks[+b.dataset.goto];if(m){map.setView([m.lat,m.lng],14);closePanel()}});
+ $('#panelbody').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+  const index=Number(b.dataset.del);
+  if(Number.isInteger(index)&&index>=0&&index<store.marks.length){store.marks.splice(index,1);save();renderMapMarkers();renderMarks();toast('Mark deleted from chart and list')}
+ });
+}
+function settings(){showPanel('Plotter setup',`<h3>Full-screen colour theme</h3><p style="font-size:11px;color:var(--muted);margin-top:-5px">Changes the full interface and gives chart tiles a matching colour tint.</p>${Object.entries(palettes).map(([n,p])=>`<div class="palette ${store.palette===n?'selected':''}" data-palette="${n}"><div class="theme-swatch" style="background:${p.swatch}"></div><div class="theme-copy"><b>${n}</b><small>Complete screen colour scheme</small></div>${store.palette===n?'<b style="color:var(--accent)">✓</b>':''}</div>`).join('')}<hr><h3>Offline chart</h3><button class="primary wide" id="importChart">＋ Import MBTiles file</button><p style="font-size:11px;color:var(--muted)">MBTiles are opened locally on this device. SAS.Planet TMS charts are supported. Keep the original file as a backup.</p><button class="tile wide" id="exportMarks">Export waypoints (GeoJSON)</button><button class="tile wide" id="clearMarks">Delete all waypoints</button>`);$('#panelbody').querySelectorAll('[data-palette]').forEach(b=>b.onclick=()=>{store.palette=b.dataset.palette;localStorage.setItem('wcp_theme',store.palette);localStorage.setItem('wcp_palette',store.palette);applyPalette();settings()});$('#importChart').onclick=()=>$('#file').click();$('#exportMarks').onclick=exportMarks;$('#clearMarks').onclick=()=>{if(confirm('Delete all saved waypoints?')){store.marks=[];save();renderMapMarkers();toast('All waypoints deleted from chart and list');settings()}}}
+function applyPalette(){if(!palettes[store.palette]){store.palette='Dark Blue';localStorage.setItem('wcp_theme',store.palette)}let p=palettes[store.palette];let root=document.documentElement;for(let k of ['bg','panel','panel2','line','txt','muted','accent','danger','top','nav','surface','toolbg','infobg','mapbg','popup'])root.style.setProperty('--'+k,p[k]);root.style.setProperty('--map-hue',p.hue);root.style.setProperty('--map-sat',p.sat);root.style.setProperty('--map-bright',p.bright);root.style.setProperty('--map-filter',p.mapFilter||'grayscale(1) sepia(1) saturate(var(--map-sat)) hue-rotate(var(--map-hue)) brightness(var(--map-bright))');$('#map').style.background=p.mapbg;$('#scale').textContent=store.chartName||'NO OFFLINE CHART';let meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=p.top;updateVector();}
+
+function formatDistance(nm){
+ const u=store.units.distance;
+ if(u==='km')return (nm*1.852).toFixed(2)+' km';
+ if(u==='mi')return (nm*1.15078).toFixed(2)+' mi';
+ return nm.toFixed(2)+' NM';
+}
+function convertSpeed(kn){
+ if(store.units.speed==='kmh')return kn*1.852;
+ if(store.units.speed==='mph')return kn*1.15078;
+ return kn;
+}
+function currentSpeedUnit(){
+ return store.units.speed==='kmh'?'km/h':(store.units.speed==='mph'?'mph':'kn');
+}
+function refreshUnitDisplays(){
+ const speed=$('#sog'), unit=$('#speedUnit');
+ if(speed)speed.textContent=convertSpeed(store.sogKnots).toFixed(1);
+ if(unit)unit.textContent=currentSpeedUnit();
+ if(store.vectorHours)setVectorHours(store.vectorHours);
+}
+function saveUnit(kind,value){
+ store.units[kind]=value;
+ localStorage.setItem('wcp_unit_'+kind,value);
+ refreshUnitDisplays();
+}
+document.addEventListener('fullscreenchange',()=>{const b=$('#toolsFullscreen');if(b)b.textContent=document.fullscreenElement?'Exit full screen':'Enter full screen'});
+async function toggleFullscreen(){
+ try{
+  if(!document.fullscreenElement){
+   if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+   else toast('Full screen is not supported here. Install the app for a cleaner display.');
+  }else if(document.exitFullscreen){await document.exitFullscreen();}
+ }catch(err){
+  toast('Full screen is unavailable in this browser. Try Install app / Add to Home screen.');
+ }
+ const b=$('#toolsFullscreen');
+ if(b)b.textContent=document.fullscreenElement?'Exit full screen':'Enter full screen';
+}
+
+function tools(){showPanel('Navigation tools',`
+<div class="tile wide" style="margin-bottom:10px">
+ <strong>⛶ Display</strong><span>Use the browser's full-screen mode where supported.</span>
+ <button class="primary wide" id="toolsFullscreen" style="margin-top:10px">Enter full screen</button>
+</div>
+<div class="tile wide" style="margin-bottom:10px">
+ <strong>⚙ Units</strong>
+ <label for="toolsDistanceUnit" style="display:block;margin-top:10px">Distance</label>
+ <select id="toolsDistanceUnit"><option value="nm">Nautical miles (NM)</option><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select>
+ <label for="toolsSpeedUnit" style="display:block;margin-top:10px">Speed</label>
+ <select id="toolsSpeedUnit"><option value="kn">Knots</option><option value="kmh">Kilometres per hour (km/h)</option><option value="mph">Miles per hour (mph)</option></select>
+ <label for="toolsDepthUnit" style="display:block;margin-top:10px">Depth</label>
+ <select id="toolsDepthUnit"><option value="m">Metres (m)</option><option value="ft">Feet (ft)</option></select>
+ <p style="font-size:10px;color:var(--muted);margin-bottom:0">Depth preference is saved for future depth displays. This build does not yet display depth data.</p>
+</div>
+<div class="tile wide" style="margin-bottom:10px">
+ <strong>➤ Vector line</strong><span>Project your vessel's movement ahead using GPS speed and course over ground.</span>
+ <label for="vectorHours" style="display:block;margin-top:12px">Projection time</label>
+ <select id="vectorHours"><option value="0">Off</option><option value="0.5">30 minutes</option><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="6">6 hours</option></select>
+ <div id="vectorStatus" style="font-size:11px;color:var(--muted)">Off</div>
+</div>
+<div class="grid">
+ <button class="tile" id="mob"><strong>🆘 Man overboard</strong><span>Drop emergency position marker</span></button>
+ <button class="tile" id="tracktool"><strong>● Track recording</strong><span>Record GPS breadcrumb trail</span></button>
+ <button class="tile" id="measuretool"><strong>↔ Measure distance</strong><span>Tap two chart positions</span></button>
+ <button class="tile" id="exporttrack"><strong>⇩ Export track</strong><span>Download recorded track as GPX</span></button>
+</div>
+<p style="color:var(--muted);font-size:11px">The vector assumes your current speed and course remain unchanged. GPS course may be unavailable at low speed. Browser full-screen support varies; installing the app from the browser menu is the best way to hide browser controls. This prototype does not replace certified navigation equipment.</p>`);
+ $('#toolsFullscreen').onclick=toggleFullscreen;
+ $('#toolsDistanceUnit').value=store.units.distance;
+ $('#toolsSpeedUnit').value=store.units.speed;
+ $('#toolsDepthUnit').value=store.units.depth;
+ $('#toolsDistanceUnit').onchange=e=>saveUnit('distance',e.target.value);
+ $('#toolsSpeedUnit').onchange=e=>saveUnit('speed',e.target.value);
+ $('#toolsDepthUnit').onchange=e=>saveUnit('depth',e.target.value);
+ $('#vectorHours').value=String(store.vectorHours);
+ setVectorHours(store.vectorHours);
+ $('#vectorHours').onchange=e=>setVectorHours(e.target.value);
+ $('#mob').onclick=()=>{if(store.gps){addMarker(L.latLng(store.gps),'MOB','MAN OVERBOARD');map.setView(store.gps,15)}else toast('Waiting for GPS fix')};
+ $('#tracktool').onclick=toggleTrack;
+ $('#measuretool').onclick=()=>{closePanel();startMeasurement()};
+ $('#exporttrack').onclick=exportTrack;
+}
+function routes(){showPanel('Routes',`<p>Route planning is ready for the next build stage. You can measure chart distances now, and save individual fishing marks.</p><button class="tile wide" id="measureRoute">↔ Measure route distance</button><p style="font-size:11px;color:#9bb4c6">Route line editing, turn-by-turn guidance and route export are not yet implemented in this first build.</p>`);$('#measureRoute').onclick=()=>{closePanel();startMeasurement()}}
+function exportMarks(){let fc={type:'FeatureCollection',features:store.marks.map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lng,m.lat]},properties:{kind:m.kind,name:m.name,time:m.time}}))};download('westcoast-waypoints.geojson',JSON.stringify(fc,null,2),'application/geo+json')}
+function exportTrack(){if(!store.track.length)return toast('No GPS track recorded');let pts=store.track.map(p=>`<trkpt lat="${p.lat}" lon="${p.lng}"><time>${p.time}</time></trkpt>`).join('');download('westcoast-track.gpx',`<?xml version="1.0"?><gpx version="1.1" creator="WestCoast Plotter"><trk><name>Recorded track</name><trkseg>${pts}</trkseg></trk></gpx>`,'application/gpx+xml')}
+function download(n,s,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
+function toggleTrack(){store.tracking=!store.tracking;$('#track').style.borderColor=store.tracking?'#ff625d':'#31536a';toast(store.tracking?'Track recording started':'Track recording stopped')}
+$('#track').onclick=toggleTrack;$('#zoomIn').onclick=()=>map.zoomIn();$('#zoomOut').onclick=()=>map.zoomOut();$('#locate').onclick=()=>{if(store.gps)map.setView(store.gps,14);else toast('Waiting for GPS fix')};$('#measure').onclick=startMeasurement;$('#mark').onclick=()=>{if(store.gps)markerMenu(L.latLng(store.gps));else markerMenu(map.getCenter())};$('#layers').onclick=()=>settings();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanel);
+document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');({chart:closePanel,waypoints:renderMarks,routes,tools,settings})[b.dataset.page]()});
+
+const CHART_DB='westcoast-marine-plotter', CHART_STORE='savedCharts';
+// Small in-memory LRU cache: previously viewed MBTiles images can be reused while panning/zooming.
+const tileUrlCache=new Map();
+const TILE_URL_CACHE_LIMIT=320;
+function cachedTileUrl(key,bytes,mime){
+ if(tileUrlCache.has(key)){
+  const url=tileUrlCache.get(key);tileUrlCache.delete(key);tileUrlCache.set(key,url);return url;
+ }
+ const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+ tileUrlCache.set(key,url);
+ while(tileUrlCache.size>TILE_URL_CACHE_LIMIT){
+  const oldest=tileUrlCache.keys().next().value;
+  const oldUrl=tileUrlCache.get(oldest);tileUrlCache.delete(oldest);URL.revokeObjectURL(oldUrl);
+ }
+ return url;
+}
+function clearTileUrlCache(){
+ for(const url of tileUrlCache.values())URL.revokeObjectURL(url);
+ tileUrlCache.clear();
+}
+function openChartStorage(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('This browser does not support saved chart storage.'));return;}
+  const req=indexedDB.open(CHART_DB,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(CHART_STORE))db.createObjectStore(CHART_STORE);};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Could not open chart storage.'));
+ });
+}
+async function saveSavedChart(blob,name){
+ if(navigator.storage&&navigator.storage.persist){try{await navigator.storage.persist();}catch(_){}}
+ const db=await openChartStorage();
+ try{await new Promise((resolve,reject)=>{const tx=db.transaction(CHART_STORE,'readwrite');tx.objectStore(CHART_STORE).put({blob,name,savedAt:Date.now()},'active');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save chart'));tx.onabort=()=>reject(tx.error||new Error('Chart save was cancelled'));});}
+ finally{db.close();}
+}
+async function getSavedChart(){
+ const db=await openChartStorage();
+ try{return await new Promise((resolve,reject)=>{const tx=db.transaction(CHART_STORE,'readonly');const req=tx.objectStore(CHART_STORE).get('active');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('Could not read saved chart'));});}
+ finally{db.close();}
+}
+async function restoreSavedChart(){
+ try{const saved=await getSavedChart();if(saved&&saved.blob)await loadMbtilesFile(saved.blob,true,saved.name||'Saved chart');}
+ catch(err){console.warn('Saved chart restore failed',err);$('#chartstatus').textContent='NO CHART';}
+}
+
+async function loadMbtilesFile(f, restore=false, savedName='') {
+ if(!f)return;
+ const chartFileName=savedName||f.name||'Saved MBTiles chart';
+ const sizeMB=(f.size/1048576).toFixed(2); let newDb=null,newStmt=null,stage='starting';
+ if(restore){$('#chartstatus').textContent='RESTORING CHART';}
+ else showPanel('Importing chart',`<p><b>${chartFileName}</b></p><p>File size: ${sizeMB} MiB</p><p>Reading the MBTiles database and checking its tile table.</p><p>Please keep this page open.</p>`);
+ try{
+  stage='loading SQLite engine';
+  let SQL=await getSqlEngine({locateFile:file=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/'+file});
+  stage='reading file';
+  const buffer=await f.arrayBuffer();
+  stage='opening SQLite database';
+  newDb=new SQL.Database(new Uint8Array(buffer));
+  stage='checking MBTiles tables';
+  const tableRows=newDb.exec("SELECT name FROM sqlite_master WHERE type='table'");
+  const names=(tableRows[0]?.values||[]).map(r=>String(r[0]).toLowerCase());
+  if(!names.includes('tiles'))throw Error('Missing required table: tiles');
+  const cols=newDb.exec('PRAGMA table_info(tiles)')[0]?.values||[];
+  const colNames=cols.map(r=>String(r[1]).toLowerCase());
+  for(const required of ['zoom_level','tile_column','tile_row','tile_data'])if(!colNames.includes(required))throw Error('The tiles table is missing the required column: '+required);
+  stage='reading chart metadata';
+  let md={};
+  if(names.includes('metadata')){
+   const meta=newDb.exec('SELECT name,value FROM metadata');
+   for(const r of (meta[0]?.values||[]))md[String(r[0]).toLowerCase()]=String(r[1]??'');
+  }
+  stage='checking chart tiles';
+  const countRows=newDb.exec('SELECT COUNT(*) FROM tiles');
+  const count=Number(countRows[0]?.values?.[0]?.[0]||0);
+  if(!Number.isFinite(count)||count<1)throw Error('The tiles table is empty.');
+  const minMax=newDb.exec('SELECT MIN(zoom_level),MAX(zoom_level) FROM tiles')[0]?.values?.[0]||[];
+  const minZoom=Number(minMax[0]??0),maxZoom=Number(minMax[1]??22);
+  const scheme=String(md.scheme||'tms').toLowerCase()==='xyz'?'xyz':'tms';
+  const format=String(md.format||'png').toLowerCase();
+  if(!['png','jpg','jpeg','webp'].includes(format))throw Error('Unsupported tile image format: '+format+'. Supported formats are PNG, JPEG and WebP.');
+  stage='preparing tile reader';
+  newStmt=newDb.prepare('SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=? LIMIT 1');
+  // Validate an actual image blob before replacing the currently loaded chart.
+  const sample=newDb.prepare('SELECT tile_data FROM tiles LIMIT 1');
+  if(!sample.step())throw Error('No tile image data was found.');
+  const sampleData=sample.get()[0]; sample.free();
+  if(!(sampleData instanceof Uint8Array)||sampleData.length<8)throw Error('The tile image data is empty or is not stored as a binary image.');
+  if(!restore){stage='saving chart on this device';await saveSavedChart(f,chartFileName);}
+  clearTileUrlCache();
+  const previousDb=store.db,previousStmt=store.tileStmt,previousLayer=store.tileLayer;
+  store.db=newDb;newDb=null;store.tileStmt=newStmt;newStmt=null;
+  store.tileFormat=format;store.chartName=chartFileName;
+  // Delay fetching replacement tiles until the zoom gesture finishes. This keeps pinch-zoom animation smooth.
+  let newLayer=L.tileLayer('',{
+   minZoom:minZoom,maxZoom:Math.max(maxZoom,minZoom),tileSize:256,opacity:1,
+   updateWhenZooming:false,updateWhenIdle:true,keepBuffer:3,updateInterval:100
+  });
+  newLayer.createTile=function(coords,done){
+   let tile=document.createElement('img');tile.alt='';
+   try{
+    const z=coords.z,x=coords.x,n=Math.pow(2,z);
+    if(x<0||x>=n||coords.y<0||coords.y>=n){done(null,tile);return tile;}
+    const row=scheme==='tms'?(n-1-coords.y):coords.y;
+    const cacheKey=z+'/'+x+'/'+row;
+    let url=tileUrlCache.get(cacheKey);
+    if(url){
+     tileUrlCache.delete(cacheKey);tileUrlCache.set(cacheKey,url);
+    }else{
+     const stmt=store.tileStmt;
+     stmt.bind([z,x,row]);
+     const has=stmt.step();
+     if(has){
+      const bytes=stmt.get()[0];
+      if(bytes&&bytes.length){
+       const mime=format==='jpg'||format==='jpeg'?'image/jpeg':'image/'+format;
+       url=cachedTileUrl(cacheKey,bytes,mime);
+      }
+     }
+     stmt.reset();
+    }
+    if(url){
+     tile.onload=()=>done(null,tile);
+     tile.onerror=err=>done(err,tile);
+     tile.src=url;
+    }else done(null,tile);
+   }catch(err){try{store.tileStmt.reset()}catch(_){}done(err,tile)}
+   return tile;
+  };
+  if(previousLayer)map.removeLayer(previousLayer);
+  if(fallback)map.removeLayer(fallback);
+  store.tileLayer=newLayer;newLayer.addTo(map);
+  if(previousStmt)try{previousStmt.free()}catch(_){}
+  if(previousDb)try{previousDb.close()}catch(_){}
+  $('#chartstatus').textContent='MBTILES LOADED';
+  $('#scale').textContent=chartFileName+' · '+count.toLocaleString()+' tiles';
+  if(restore){closePanel();toast('Saved chart restored');}
+  else {showPanel('Chart imported and saved',`<p><b>${chartFileName}</b></p><p>${sizeMB} MiB · ${count.toLocaleString()} tiles</p><p>Format: ${format.toUpperCase()} · Scheme: ${scheme.toUpperCase()} · Zoom ${minZoom}–${maxZoom}</p><p><b>Your chart is now saved on this device.</b> It will load automatically next time you open the plotter in this browser.</p><button class="primary wide" id="doneImport">Done</button>`);$('#doneImport').onclick=closePanel;}
+ }catch(err){
+  console.error('MBTiles import failed at '+stage,err);
+  if(newStmt)try{newStmt.free()}catch(_){}
+  if(newDb)try{newDb.close()}catch(_){}
+  const msg=String(err&&err.message||err);
+  if(restore){$('#chartstatus').textContent='CHART RESTORE FAILED';toast('Could not restore saved chart');}
+  else {showPanel('Chart import failed',`<p><b>${chartFileName}</b> (${sizeMB} MiB)</p><p><b>Step:</b> ${stage}</p><p>${msg.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p><p>Your previously loaded chart has not been replaced. If this happens again, send a screenshot showing this step and error.</p><button class="primary wide" id="closeImportError">Close</button>`);$('#closeImportError').onclick=closePanel;}
+ }
+}
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await loadMbtilesFile(f,false);}finally{e.target.value='';}};
+let SQLPromise;function getSqlEngine(opts){if(!SQLPromise)SQLPromise=window.initSqlJs(opts);return SQLPromise}
+if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);if(Number.isFinite(c.heading)&&c.heading>=0)store.course=c.heading;else if(previous){const moved=L.latLng(previous).distanceTo(L.latLng(store.gps));if(moved>=5)store.course=bearingBetween(previous,store.gps)}store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';$('#coords').textContent=c.latitude.toFixed(4)+', '+c.longitude.toFixed(4);$('#sog').textContent=convertSpeed(store.sogKnots).toFixed(1);$('#speedUnit').textContent=currentSpeedUnit();if(!store.gpsMarker){store.gpsMarker=L.circleMarker(store.gps,{radius:7,color:'#fff',weight:2,fillColor:'#1ec8ee',fillOpacity:1}).addTo(map);map.setView(store.gps,11)}else store.gpsMarker.setLatLng(store.gps);if(store.tracking)store.track.push({lat:c.latitude,lng:c.longitude,time:new Date().toISOString()});updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
+setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
+applyPalette();
+restoreSavedChart();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>

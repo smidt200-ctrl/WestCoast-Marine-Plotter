@@ -1,0 +1,10 @@
+{
+  "name": "WestCoast Marine Plotter",
+  "short_name": "WC Plotter",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#030b20",
+  "theme_color": "#030b20",
+  "description": "Offline MBTiles marine chartplotter"
+}

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 10.3.1</title>
+<title>Cape Nav 10.4.0</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -602,6 +602,40 @@ html:not([data-ink]) #mapScale{padding:6px 9px;border-radius:9px;background:#071
  #panelbody .quickMarks .tile{min-height:41px;flex-direction:row;gap:9px;padding:5px}
  .quickMarks{gap:5px}
 }
+</style><style>#dimButton,#dimClose{background:transparent;border:none;display:grid;place-items:center;color:var(--pop);width:40px;height:40px;padding:0;cursor:pointer}
+#app.planning #dimButton,#app.picking #dimButton,#dimPanel[hidden],#tripDot[hidden]{display:none}
+#dimPanel{position:absolute;z-index:1200;left:var(--pad);top:calc(var(--pad) + 68px);width:min(318px,calc(100% - 2 * var(--pad)));border:1px solid var(--edge);border-radius:18px;padding:14px 18px;background:var(--float);box-shadow:0 10px 32px #0007;color:var(--face);max-height:calc(100% - 80px);overflow:auto}
+#dimPanel label{display:flex;justify-content:space-between;color:var(--face);font-size:14px;font-weight:600;margin:6px 0}
+#dimPanel output{color:var(--pop)}
+#dimPanel input{width:100%;height:30px;accent-color:var(--pop);margin:0}
+#dimPanel>div{display:flex;justify-content:space-between;align-items:center}
+#dimReset{background:none;border:0;color:var(--pop);font-weight:650;padding:8px 0}
+#dimClose{font-size:20px}
+#tripRead{position:relative;cursor:pointer}
+#tripDot{display:inline-block;width:8px;height:8px;background:#41edac;border-radius:50%;margin-left:5px}
+#app .boatIcon svg{scale:var(--boatSize,1)}
+.boatMoving path{display:none}
+html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,html[data-boat=Pointer] .boatMoving .pointer{display:block}
+#map .marker-icon,#map .fishPin,.hazardPin{scale:var(--markSize,1)}
+.ringTag span{display:block;text-align:center;font:600 11px/19px system-ui;color:white;background:#071827df;border-radius:7px;rotate:var(--counter,0deg)}
+#app #menu .displayGrid,#tripLive .tripStats,.tripStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}
+#app #menu .displayGrid label{font-size:13px;font-weight:600;color:var(--soft);margin:0}
+#app #menu .displayGrid :is(select,input){display:block;min-width:0;width:100%;margin:6px 0 0;font-size:14px;min-height:43px;border-radius:12px;color-scheme:dark}
+.tripStats>div{border:1px solid var(--edge);background:var(--panel2);padding:12px;border-radius:14px}
+.tripStats small,.tripStats b{display:block;color:var(--soft);font-size:12px;margin:0}
+.tripStats b{font-size:clamp(16px,4vw,21px);margin-top:6px;color:var(--face);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tripStats>div:first-child b{color:var(--pop)}
+#app #menu .tripCheck{display:flex;gap:10px;align-items:center;font-weight:600;margin:14px 0}
+#app .tripCheck input{width:21px;height:21px;accent-color:var(--pop);margin:0}
+#tripToggle{width:100%}
+#app #menu .pastTrip{border-bottom:1px solid var(--edge)}
+#app #menu .pastTrip summary{padding:12px 2px;cursor:pointer;color:var(--face);font-size:14px}
+#displayKit,#tripOpen{margin:6px 0}
+@media(max-width:900px){#app:not(.planning,.picking) .top{gap:6px;padding-right:4px}#dimButton{width:34px}}
+@media(max-width:540px){#app .brand>svg{display:none}#app .top .sat svg{display:none}#app #layers svg:first-child{width:18px}}
+@media(max-width:410px){#app #layers .sub{font-size:0}#app #layers .sub:after{content:'Fish';font-size:12px}#app.fishing #layers .sub:after{content:'Exit'}}
+@media(max-height:510px){#dimPanel{top:5px;max-height:calc(100% - 10px);padding:6px 14px}}
+
 </style></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
@@ -618,8 +652,14 @@ html:not([data-ink]) #mapScale{padding:6px 9px;border-radius:9px;background:#071
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.3.1</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.4.0</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></button></header>
  <main id="mapwrap">
+ <section id="dimPanel" hidden aria-label="Chart lighting">
+ <div><strong>Chart lighting</strong><button id="dimClose" aria-label="Close lighting">✕</button></div>
+ <label for="dimLevel">Brightness <output id="dimOut"></output></label><input type="range" id="dimLevel" min="20" max="100">
+ <label for="contrastLevel">Contours &amp; depths <output id="contrastOut"></output></label><input type="range" min="60" max="160" id="contrastLevel">
+ <button id="dimReset">Reset lighting</button>
+ </section>
   <div id="map"></div><button id="oQuick" type="button" hidden><span>Show</span>ocean</button><button id="northArrow" hidden aria-label="Return to North up"><b>↑</b>N</button>
 <div id="pickSurface"><div id="pickBox"><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i><output id="pickSize"></output></div></div>
   <button type="button" class="tool" id="clearMeasurement" hidden>Cancel measurement</button>
@@ -638,7 +678,7 @@ html:not([data-ink]) #mapScale{padding:6px 9px;border-radius:9px;background:#071
  <div id="mapScale" aria-label="Chart scale"><i></i><span></span></div>
   <div class="hud info">
    <div class="instruments">
-    <div title="Speed over ground"><label>SOG</label><b id="sog">—</b> <span id="speedUnit">kn</span></div>
+    <button id="tripRead" title="Trip computer" aria-label="Speed over ground and trip computer"><label>SOG<i id="tripDot" hidden></i></label><b id="sog">—</b> <span id="speedUnit">kn</span></button>
     <div title="Course over ground · true north"><label>COG</label><b id="cog">—</b></div>
     <button id="compassInfo" aria-label="Device heading and compass settings" title="Device heading · tap for details"><label>HDG ⓘ</label><b id="hdg">—</b></button>
    </div>
@@ -800,7 +840,7 @@ function showMark(m,zoom=true){
 }
 function addMarker(latlng,kind='Waypoint',name=''){
  const m={lat:latlng.lat,lng:latlng.lng,kind,name:name||kind,time:new Date().toISOString()};
- if(replaceMarks([...store.marks,m]))toast(kind+' saved');
+ if(replaceMarks([...store.marks,m])){tripLog.mark(kind);toast(kind+' saved')}
 }
 function renderMarks(query='',scroll=0){
  showPanel('Marks · '+store.marks.length,store.marks.length?`<input type="search" id="markFind" aria-label="Find a mark" placeholder="Find a mark or species">
@@ -963,10 +1003,14 @@ function chartLevel(){
  return n>=20&&n<=100?n:usingInk()?85:100;
 }
 function lightChart(){
+ chartKit.levels();
+ const contrast=chartKit.get().contrast/100;
+ const curve=[0,.029,.108,.25,.43,.60,.74,.84,.92,.97,1].map(x=>Math.pow(x,contrast*contrast)).join(' ');
+ document.querySelectorAll('#chartInk feComponentTransfer > *').forEach(el=>el.setAttribute('tableValues',curve));
  const p=palettes[store.palette], level=chartLevel();
  const ink=usingInk();
  if(ink){
-  const rgb=p.accent.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255*level/100);
+  const rgb=p.accent.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255*level/100*contrast);
   $('#inkColour').setAttribute('values',[
    rgb[0],0,0,0,store.palette==='Midnight Blue'?.022:0, 0,rgb[1],0,0,store.palette==='Midnight Blue'?.076:0, 0,0,rgb[2],0,store.palette==='Midnight Blue'?.126:0, 0,0,0,1,0
   ].join(' '));
@@ -977,7 +1021,7 @@ function lightChart(){
   $('#originalChart').textContent=ink?'Restore original map colours':'✓ Original map colours';
   $('#lightLabel').textContent=ink?'Line brightness':'Map brightness';
  }
- document.documentElement.style.setProperty('--map-filter',ink||level===100?'none':'brightness('+level+'%)');
+ document.documentElement.style.setProperty('--map-filter',ink?'none':'brightness('+level+'%) contrast('+contrast+')');
  if($('#chartLight')){
   $('#chartLight').value=level;
   $('#lightValue').textContent=level+'%';
@@ -988,7 +1032,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Setup · 10.3.1',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
+function settings(){showPanel('Setup · 10.4.0',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -1006,7 +1050,7 @@ function settings(){showPanel('Setup · 10.3.1',`<div class="sectionLabel">GPS &
 <div class="sectionLabel">Offline storage</div>
  <div class="tile wide"><strong id="storageInfo"></strong><small>Keep your original MBTiles file separately.</small></div>
  <button class="tile wide" id="importChart">Import MBTiles chart</button>
- <div class="sectionLabel">Backups</div><p class="hint">Includes marks, saved routes, tracks and display preferences. Charts and ocean downloads stay separate.</p>
+ <div class="sectionLabel">Backups</div><p class="hint">Includes marks, saved routes, tracks, finished trips and preferences. Charts and ocean downloads stay separate.</p>
  <button class="tile wide" id="backupSave">Save backup · JSON</button><button class="tile wide" id="backupLoad">Restore backup</button><input hidden type="file" accept=".json,application/json" id="backupFile">`);
  $('#toolsFullscreen').textContent=document.fullscreenElement?'Exit full screen':'Enter full screen';
  $('#toolsFullscreen').onclick=toggleFullscreen;
@@ -1214,7 +1258,7 @@ const capture=(()=>{
  return {controls};
 })();
 
-function tools(){showPanel('Tools',`<button class="tile wide navrow" id="measureTool">Measure distance <b>↔</b></button>
+function tools(){showPanel('Tools',`<button id="tripOpen" class="tile wide navrow"><div><strong>Trip computer</strong><small>Distance, speed, time, fuel and history</small></div><b>›</b></button><button class="tile wide navrow" id="measureTool">Measure distance <b>↔</b></button>
  <div class="sectionLabel">Capture chart</div>
  <div class="captureGrid">
   <button class="tile" id="takeShot"><strong>▣ Screenshot</strong><span>Save as PNG</span></button>
@@ -1235,12 +1279,13 @@ function tools(){showPanel('Tools',`<button class="tile wide navrow" id="measure
  $('#vectorHours').value=String(store.vectorHours);
  setVectorHours(store.vectorHours);
  $('#vectorHours').onchange=e=>setVectorHours(e.target.value);
- $('#measureTool').onclick=()=>{closePanel();startMeasurement()};capture.controls();
+ $('#tripOpen').onclick=tripLog.menu;$('#measureTool').onclick=()=>{closePanel();startMeasurement()};capture.controls();
  $('#mob').onclick=()=>{if(store.gps){addMarker(L.latLng(store.gps),'MOB','MAN OVERBOARD');map.setView(store.gps,15)}else toast('Waiting for GPS fix')};
  $('#exporttrack').onclick=trails.list;
 }
 function charts(){
  showPanel('Chart',`<button id="chartFish" class="primary wide">Enter fishing mode</button>
+ <button class="tile wide navrow" id="displayKit"><div><strong>Boat &amp; chart display</strong><small>Boat, marks, distance rings and day / night</small></div><b>›</b></button>
  <div class="sectionLabel">Orientation</div><select id="orientation"><option value="north">North up</option><option value="course">Course up · GPS</option></select><p class="hint" id="orientHelp"></p>
  <div class="sectionLabel">Chart layers</div>
  <div class="layerSwitch"><label><input type="checkbox" id="layer_marks"> Marks</label><label><input type="checkbox" id="layer_trails"> Trails</label></div>
@@ -1257,7 +1302,7 @@ function charts(){
 <h3>Dark themes</h3>
 ${themeRows(true)}
 <details id="oldThemes" ${palettes[store.palette].level?'':'open'}><summary>Classic themes</summary>${themeRows(false)}</details>`);
- chartActions();
+ chartActions();$('#displayKit').onclick=chartKit.settings;
   const buttons=document.querySelectorAll('[data-palette]');
  function selectTheme(){
   for(const b of buttons){
@@ -1268,12 +1313,12 @@ ${themeRows(true)}
  }
  selectTheme();
  buttons.forEach(b=>b.onclick=()=>{
-  store.palette=b.dataset.palette;localStorage.setItem('wcp_dark_chart','on');
+  chartKit.manual();store.palette=b.dataset.palette;localStorage.setItem('wcp_dark_chart','on');
   localStorage.setItem('wcp_theme',store.palette);
   localStorage.setItem('wcp_palette',store.palette);
   applyPalette();selectTheme();
  });
- $('#originalChart').onclick=()=>{localStorage.setItem('wcp_dark_chart','off');localStorage.removeItem('wcp_map_light');selectTheme()};
+ $('#originalChart').onclick=()=>{chartKit.manual();localStorage.setItem('wcp_dark_chart','off');localStorage.removeItem('wcp_map_light');selectTheme()};
  $('#chartLight').oninput=e=>{localStorage.setItem(brightnessKey(),e.target.value);lightChart()};
  $('#resetLight').onclick=()=>{localStorage.removeItem(brightnessKey());lightChart()};
 }
@@ -1736,7 +1781,7 @@ const trails=(()=>{
  function toggle(){
   if(store.tracking){flush();toast(active.points.length?'Recording stopped':'No accurate positions recorded');active=null}
   else{start();toast('Recording · waiting for accurate GPS')}
-  store.tracking=!!active;$('#track').classList.toggle('recording',store.tracking);
+  store.tracking=!!active;tripLog.tracking(store.tracking);$('#track').classList.toggle('recording',store.tracking);
   $('#track .sub').textContent=active?'Stop':'Track';$('#track').setAttribute('aria-label',active?'Stop recording track':'Record track');
   $('#track').style.borderColor=active?'#ff625d':'';
  }
@@ -2137,7 +2182,8 @@ function boatIcon(){
  </g>
  <g class="boatMoving" stroke-linejoin="round">
   <circle cx="20" cy="20" r="29" stroke="var(--pop)" stroke-opacity=".6" fill="var(--pop)" fill-opacity=".13"/>
-  <path d="M20 1L34 36L20 30L6 36Z" fill="var(--pop)" stroke="#fff" stroke-width="2.5"/>
+  <path class="hull" d="M20 2Q7 11 8 31L11 36H29L32 31Q33 11 20 2Z" stroke="#fff" stroke-width="2" fill="var(--pop)"/><path class="hull" fill="#09243a" d="M13 17Q20 12 27 17L28 26H12Z"/><path class="pointer" d="M3 30L20 7L37 30" fill="none" stroke="#fff" stroke-width="11"/><path class="pointer" d="M3 30L20 7L37 30" fill="none" stroke="var(--pop)" stroke-width="7"/>
+  <path class="arrow" d="M20 1L34 36L20 30L6 36Z" fill="var(--pop)" stroke="#fff" stroke-width="2.5"/>
  </g></svg>`});
 }
 let courseAnchor=null;
@@ -2166,7 +2212,254 @@ function updateBoat(pos){
  el.setAttribute('aria-label',moving?'GPS course '+Math.round(store.course)+' degrees true':'GPS position · course unavailable');
 }
 
-if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';positionStamp=pos.timestamp;positionAccuracy=c.accuracy;displayPosition();$('#sog').textContent=Number.isFinite(c.speed)&&c.speed>=0?convertSpeed(store.sogKnots).toFixed(1):'—';$('#speedUnit').textContent=currentSpeedUnit();updateBoat(pos);planner.position(pos);if(store.tracking)trails.record(pos);updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{planner.position(null);store.course=null;courseAnchor=null;clearVector();$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
+const chartKit=(()=>{
+ const choices=Object.keys(palettes),key='cape_display_v1';
+ const defaults={boat:'Arrow',boatSize:100,markSize:100,contrast:100,spacing:0,auto:false,day:'Original',night:'Midnight Blue',dayTime:'06:00',nightTime:'18:00'};
+ const valid=p=>p&&['Arrow','Hull','Pointer'].includes(p.boat)&&[75,100,125,150].includes(p.boatSize)&&[75,100,125,150].includes(p.markSize)&&Number.isInteger(p.contrast)&&p.contrast>=60&&p.contrast<=160&&[0,50,100,250,500,926,1852,3704].includes(p.spacing)&&typeof p.auto==='boolean'&&choices.includes(p.day)&&choices.includes(p.night)&&[p.dayTime,p.nightTime].every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t))&&p.dayTime!==p.nightTime;
+ let p={...defaults};
+ try{const saved=JSON.parse(localStorage.getItem(key));if(valid(saved))p=saved}catch{}
+ function save(){try{localStorage.setItem(key,JSON.stringify(p))}catch{toast('Could not save chart preferences')}}
+ const rings=L.layerGroup().addTo(map);
+ let circleSet=[],lastSpacing=0;
+ function drawRings(){
+  const ll=store.gps,space=p.spacing;
+  if(!space||!ll||Date.now()-positionStamp>=15000||!positionStamp||positionAccuracy>30){
+   if(circleSet.length){rings.clearLayers();circleSet=[]}
+   return;
+  }
+  if(space!==lastSpacing||circleSet.length===0){
+   rings.clearLayers();lastSpacing=space;
+   circleSet=[1,2,3].map(n=>{
+    const radius=space*n;
+    const base={radius,interactive:false,fill:false,dashArray:'6 6'};
+    const halo=L.circle(ll,{...base,color:'#06121e',weight:3,opacity:.7}).addTo(rings);
+    const ring=L.circle(ll,{...base,color:'#f2fffe',weight:1.3,opacity:.87}).addTo(rings);
+    const text=space%926===0?radius/1852+' NM':radius+' m';
+    const label=L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'ringTag',iconSize:[54,19],iconAnchor:[27,9],html:'<span>'+text+'</span>'})}).addTo(rings);
+    return {halo,ring,label,radius};
+   });
+  }
+  const px=space/(40075016.686*Math.cos(ll[0]*Math.PI/180)/(256*2**map.getZoom()));
+  for(const {halo,ring,label,radius} of circleSet){
+   halo.setLatLng(ll);ring.setLatLng(ll);
+   label.setLatLng(destinationPoint(ll,45,radius));label.setOpacity(px>=48?1:0);
+  }
+ }
+ function styling(){
+  const root=document.documentElement;
+  root.dataset.boat=p.boat;
+  root.style.setProperty('--boatSize',p.boatSize/100);
+  root.style.setProperty('--markSize',p.markSize/100);
+  root.style.setProperty('--inkContrast',p.contrast/100);
+ }
+ function mode(now=new Date()){
+  const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  return (p.dayTime<p.nightTime?clock>=p.dayTime&&clock<p.nightTime:clock>=p.dayTime||clock<p.nightTime)?'day':'night';
+ }
+ function schedule(){
+  if(!p.auto)return;
+  const selected=p[mode()];
+  if(selected===store.palette&&usingInk()===(selected!=='Original'))return;
+  store.palette=selected;localStorage.wcp_theme=localStorage.wcp_palette=selected;
+  localStorage.wcp_dark_chart=selected==='Original'?'off':'on';
+  applyPalette();
+  document.querySelectorAll('[data-palette]').forEach(b=>{
+   const on=b.dataset.palette===selected;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));
+  });
+ }
+ function manual(){
+  if(p.auto){p.auto=false;save();if($('#autoDay'))$('#autoDay').checked=false;toast('Manual theme · automatic switching off')}
+ }
+ function levels(){
+  $('#dimLevel').value=chartLevel();$('#dimOut').textContent=chartLevel()+'%';
+  $('#contrastLevel').value=p.contrast;$('#contrastOut').textContent=p.contrast+'%';
+ }
+ function options(items,value){
+  return items.map(i=>{const [v,n]=Array.isArray(i)?i:[i,i];return '<option value="'+v+'" '+(v===value?'selected':'')+'>'+n+'</option>'}).join('');
+ }
+ const sizes=[75,100,125,150].map(v=>[v,v+'%']);
+ function settings(){
+  showPanel('Boat & chart display',`
+   <div class="sectionLabel">Symbols</div>
+   <div class="displayGrid">
+   <label>Boat icon<select id="boatChoice">${options(['Arrow','Hull','Pointer'],p.boat)}</select></label>
+   <label>Boat size<select id="boatSize">${options(sizes,p.boatSize)}</select></label>
+   <label>Mark size<select id="markSize">${options(sizes,p.markSize)}</select></label>
+   <label>Ring spacing<select id="ringSpace">${options([[0,'Off'],[50,'50 m'],[100,'100 m'],[250,'250 m'],[500,'500 m'],[926,'0.5 NM'],[1852,'1 NM'],[3704,'2 NM']],p.spacing)}</select></label></div>
+   <p class="hint">Three rings around a recent GPS fix accurate to 30 m or better. Zoom in for labels. Directional icons appear when course is available.</p>
+   <button class="tile wide" id="displayLight">Brightness & contrast</button>
+   <div class="sectionLabel">Day & night</div>
+   <label class="tripCheck"><input id="autoDay" type="checkbox" ${p.auto?'checked':''}> Switch automatically · local time</label>
+   <div class="displayGrid">
+   <label>Day starts<input type="time" id="dayTime" value="${p.dayTime}"></label>
+   <label>Night starts<input type="time" id="nightTime" value="${p.nightTime}"></label>
+   <label>Day theme<select id="dayTheme">${options(choices,p.day)}</select></label>
+   <label>Night theme<select id="nightTheme">${options(choices,p.night)}</select></label>
+   </div><p class="hint">Choosing a theme manually in Chart turns off automatic switching.</p>
+   <button id="displayBack" class="tile wide">Back to Chart</button>`);
+  $('#displayBack').onclick=charts;
+  $('#displayLight').onclick=()=>{closePanel();openLight()};
+  for(const [id,k] of Object.entries({boatChoice:'boat',boatSize:'boatSize',markSize:'markSize',ringSpace:'spacing',autoDay:'auto',dayTime:'dayTime',nightTime:'nightTime',dayTheme:'day',nightTheme:'night'})){
+   $('#'+id).onchange=e=>{
+    const input=e.target,v=typeof p[k]==='number'?Number(input.value):k==='auto'?input.checked:input.value;
+    if(!valid({...p,[k]:v})){input.value=p[k];toast('Choose different day and night times');return}
+    p[k]=v;save();styling();drawRings();schedule();
+   };
+  }
+ }
+ function openLight(){levels();$('#dimPanel').hidden=false;$('#dimButton').setAttribute('aria-expanded','true')}
+ function closeLight(){$('#dimPanel').hidden=true;$('#dimButton').setAttribute('aria-expanded','false')}
+ $('#dimButton').onclick=()=>$('#dimPanel').hidden?openLight():closeLight();
+ $('#dimClose').onclick=closeLight;
+ $('#dimLevel').oninput=e=>{localStorage.setItem(brightnessKey(),e.target.value);lightChart()};
+ $('#contrastLevel').oninput=e=>{p.contrast=+e.target.value;save();styling();lightChart()};
+ $('#dimReset').onclick=()=>{p.contrast=100;localStorage.removeItem(brightnessKey());save();styling();lightChart()};
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#dimPanel,#dimButton'))closeLight()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLight()});
+ map.on('zoomend',drawRings);
+ setInterval(()=>{if(circleSet.length&&Date.now()-positionStamp>=15000)drawRings()},1000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){schedule();drawRings()}});
+ setInterval(schedule,15000);
+ styling();
+ return {key,valid,manual,levels,schedule,drawRings,settings,get:()=>({...p})};
+})();
+chartKit.schedule();
+
+const tripLog=(()=>{
+ const key='cape_trips_v1',liveKey='cape_live_trip_v1';
+ let active=null,last=null,anchor=null,writeAt=0,warned=false,linked=false;
+ const valid=r=>r&&typeof r.id==='string'&&Number.isFinite(r.start)&&r.start>0&&Number.isFinite(r.end)&&r.end>=r.start&&r.end<8640000000000000&&['metres','peak','marks','gaps','rate'].every(k=>Number.isFinite(r[k])&&r[k]>=0);
+ function history(){
+  const records=JSON.parse(localStorage.getItem(key)||'[]');
+  if(!Array.isArray(records)||!records.every(valid))throw Error('Unreadable trip log');
+  return records;
+ }
+ function error(){if(!warned){toast('Trip not saved. Check available storage.');warned=true}}
+ function save(force=false){
+  if(!active)return;
+  active.end=Math.max(active.start,Date.now());
+  if(!force&&active.end-writeAt<5000)return;
+  try{localStorage.setItem(liveKey,JSON.stringify(active));writeAt=active.end}catch{error()}
+ }
+ function rate(){const v=Number(localStorage.cape_burn);return Number.isFinite(v)&&v>0?v:0}
+ function start(withTrack=false){
+  if(active)return;
+  const now=Date.now();
+  linked=withTrack;
+  active={id:crypto.randomUUID(),start:now,end:now,metres:0,peak:0,marks:0,rate:rate(),gaps:0};
+  last=anchor=null;warned=false;
+  if(store.gps&&Date.now()-positionStamp<5000&&positionAccuracy<=30){
+   last=anchor={ll:store.gps.slice(),at:positionStamp,accuracy:positionAccuracy};
+  }
+  save(true);refresh();
+ }
+ function finish(resumed=false){
+  if(!active)return;
+  if(!resumed)save(true);
+  try{
+   const logs=history().filter(r=>r.id!==active.id);
+   localStorage.setItem(key,JSON.stringify([active,...logs]));
+   localStorage.removeItem(liveKey);
+  }catch{error();return}
+  linked=false;active=null;last=anchor=null;refresh();
+  if(!resumed)toast('Trip saved');
+ }
+ function fix(pos){
+  if(!active)return;
+  const c=pos.coords,t=pos.timestamp;
+  if(!Number.isFinite(t)||t<active.start-5000||Date.now()-t>15000||t>Date.now()+2000||!(c.accuracy<=30)||!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude))return;
+  if(last&&t<=last.at)return;
+  const next={ll:[c.latitude,c.longitude],at:t,accuracy:c.accuracy};
+  const speed=Number.isFinite(c.speed)&&c.speed>=0?c.speed:null;
+  const gap=last?(t-last.at)/1000:0;
+  if(last&&gap>60){anchor=null;active.gaps++}
+  if(last&&gap>0&&gap<=60&&L.latLng(last.ll).distanceTo(next.ll)>gap*65+c.accuracy+last.accuracy)return;
+  if(!anchor)anchor=next;
+  else{
+   const m=L.latLng(anchor.ll).distanceTo(next.ll);
+   const gate=Math.max(3,Math.min(30,(c.accuracy+anchor.accuracy)*.65));
+   if(speed!==null&&speed<.2){anchor=next}
+   else if(m>=gate){
+    active.metres+=m;
+    if(speed===null)active.peak=Math.max(active.peak,m*1000/(t-anchor.at));
+    anchor=next;
+   }
+  }
+  if(speed!==null&&speed<=65)active.peak=Math.max(active.peak,speed);
+  last=next;save();refresh();
+ }
+ function mark(kind){if(active&&['Snoek','Crayfish','Galjoen','Harders','Hotnots'].includes(kind)){active.marks++;save(true);refresh()}}
+ function tracking(on){
+  if(on&&!active&&localStorage.cape_trip_link!=='off')start(true);
+  else if(!on&&linked)finish();
+ }
+ function elapsed(r){return Math.max(0,(r===active?Date.now():r.end)-r.start)}
+ const two=n=>String(n).padStart(2,'0');
+ function duration(r){let s=Math.floor(elapsed(r)/1000);return Math.floor(s/3600)+':'+two(Math.floor(s/60)%60)+':'+two(s%60)}
+ const when=t=>new Date(t).toLocaleString([],{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ const distance=r=>formatDistance(r.metres/1852);
+ const fuel=r=>r.rate?(r.rate*elapsed(r)/3600000).toFixed(1)+' L':'—';
+ function stats(r){
+  const seconds=elapsed(r)/1000;
+  const speed=v=>convertSpeed(v*3600/1852).toFixed(1)+' '+currentSpeedUnit();
+  const readings=[['Distance',distance(r)],['Time at sea',duration(r)],['Max speed',speed(r.peak)],['Average speed',speed(seconds?r.metres/seconds:0)],['Est. fuel',fuel(r)],['Fishing marks',r.marks]];
+  return '<div class="tripStats">'+readings.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+   (r.gaps?'<p class="hint">'+r.gaps+' GPS gap(s) excluded from distance. Time includes gaps.</p>':'');
+ }
+ function refresh(){
+  $('#tripDot').hidden=!active;
+  const node=$('#tripLive');
+  if(!node||!$('#menu').classList.contains('open'))return;
+  if(active){
+   node.innerHTML=stats(active);
+   $('#tripState').textContent=(last&&Date.now()-last.at<15000?'Recording':'Waiting for GPS')+' · '+when(active.start);
+  }
+ }
+ function menu(){
+  let logs;
+  try{logs=history()}catch{return toast('Saved trips could not be read. Storage unchanged.')}
+  showPanel('Trip computer',`
+   <div class="sectionLabel" id="tripState">${active?'Recording':'Ready to start'}</div>
+   <div id="tripLive">${active?stats(active):'<p class="hint">Start here for a trip without a trail, or tap Track on the chart.</p>'}</div>
+   <button class="primary wide" id="tripToggle">${active?'Finish & save trip':'Start trip'}</button>
+   ${linked?'<p class="hint">Stopping Track saves this trip too. Finishing here leaves Track running.</p>':''}
+   <label class="tripCheck"><input type="checkbox" id="tripLink" ${localStorage.cape_trip_link!=='off'?'checked':''}> Start a trip with Track</label>
+   <label for="burnRate">Average fuel burn · litres per hour</label>
+   <input type="number" id="burnRate" min="0" step="any" placeholder="Optional" value="${active?.rate||rate()||''}">
+   <p class="hint">Fuel is an estimate using the rate above × total elapsed time, including stops. Set a trip-wide average. Leave blank to disable. Speed averages include stops. Keep Cape Nav open for GPS distance. Only fixes within 30 m accuracy count.</p>
+   <div class="sectionLabel">Saved trips · ${logs.length}</div>
+   ${logs.map((r,i)=>'<details class="pastTrip"><summary>'+when(r.start)+' · '+distance(r)+'</summary>'+stats(r)+'<p class="hint">Finished '+when(r.end)+(r.rate?' · '+r.rate+' L/h':'')+'</p><button class="tile wide warn" data-drop-trip="'+i+'">Delete this trip</button></details>').join('')||'<p class="hint">Finished trips appear here.</p>'}
+  `);
+  refresh();
+  $('#tripToggle').onclick=()=>{if(active)finish();else start();menu()};
+  $('#tripLink').onchange=e=>{localStorage.cape_trip_link=e.target.checked?'on':'off'};
+  $('#burnRate').oninput=e=>{
+   const n=e.target.value===''?0:e.target.valueAsNumber;
+   if(!Number.isFinite(n)||n<0){e.target.value=active?.rate||rate()||'';return}
+   localStorage.cape_burn=String(n);
+   if(active){active.rate=n;save(true);refresh()}
+  };
+  document.querySelectorAll('[data-drop-trip]').forEach(el=>el.onclick=()=>{
+   if(!el.dataset.confirm){el.textContent='Tap again to delete permanently';el.dataset.confirm='1';return}
+   try{const id=logs[+el.dataset.dropTrip].id;localStorage.setItem(key,JSON.stringify(history().filter(r=>r.id!==id)));menu()}catch{error()}
+  });
+ }
+ try{
+  const saved=JSON.parse(localStorage.getItem(liveKey)||'null');
+  if(valid(saved)){
+   active=saved;
+   if(Date.now()-saved.end>60000)finish(true);
+   else{active.gaps++;save(true);toast('Trip resumed. Finish in Tools → Trip computer.')}
+  }
+ }catch{error()}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true);else refresh()});
+ window.addEventListener('pagehide',()=>save(true));
+ setInterval(()=>{if(active){save();refresh()}},1000);
+ $('#tripRead').onclick=menu;refresh();
+ return {menu,mark,tracking,fix,history,valid,key};
+})();
+
+if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';positionStamp=pos.timestamp;positionAccuracy=c.accuracy;displayPosition();$('#sog').textContent=Number.isFinite(c.speed)&&c.speed>=0?convertSpeed(store.sogKnots).toFixed(1):'—';$('#speedUnit').textContent=currentSpeedUnit();updateBoat(pos);planner.position(pos);chartKit.drawRings();tripLog.fix(pos);if(store.tracking)trails.record(pos);updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{planner.position(null);chartKit.drawRings();store.course=null;courseAnchor=null;clearVector();$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
 applyPalette();
 // Ocean samples are separate from chart storage. Only an explicit download uses the network.
@@ -3662,6 +3955,9 @@ const prefsForBackup={
  cape_marks_visible:['on','off'],cape_trails_visible:['on','off'],cape_orientation:['course','north']
 };
 function validPref(k,v){
+ if(k==='cape_burn')return typeof v==='string'&&Number.isFinite(+v)&&+v>=0;
+ if(k==='cape_trip_link')return v==='on'||v==='off';
+ if(k===chartKit.key){try{return typeof v==='string'&&chartKit.valid(JSON.parse(v))}catch{return false}}
  return typeof v==='string'&&(Object.hasOwn(prefsForBackup,k)?prefsForBackup[k].includes(v):k==='cape_trail_colour'?/^#[a-f0-9]{6}$/i.test(v):(k==='wcp_map_light'||k.startsWith('wcp_ink_light_'))&&Number(v)>=20&&Number(v)<=100);
 }
 async function backupSave(){
@@ -3669,7 +3965,8 @@ async function backupSave(){
   const prefs=Object.fromEntries(Object.entries(localStorage).filter(([k,v])=>validPref(k,v)));
   const tracks=await trails.all();
   const routes=JSON.parse(localStorage.wcp_routes_v1||'[]');
-  download('Cape-Nav-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'Cape Nav 1',marks:store.marks,routes,tracks,prefs}),'application/json');
+  const trips=tripLog.history();
+  download('Cape-Nav-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'Cape Nav 1',marks:store.marks,routes,tracks,trips,prefs}),'application/json');
  }catch{toast('Backup failed. Check device storage.')}
 }
 async function backupLoad(file){
@@ -3686,15 +3983,18 @@ async function backupLoad(file){
   check(b.tracks.every(r=>typeof r.name==='string'&&typeof r.id==='string'&&/^#[a-f0-9]{6}$/i.test(r.color)&&Array.isArray(r.points)&&r.points.length&&r.points.every(point)));
   const routes=JSON.parse(localStorage.wcp_routes_v1||'[]'),tracks=await trails.all();
   const fresh=(items,old,key)=>{const seen=new Set(old.map(key));return items.filter(r=>{const id=key(r);if(seen.has(id))return false;seen.add(id);return true})};
+  const savedTrips=tripLog.history();
+  check(b.trips===undefined||(Array.isArray(b.trips)&&b.trips.every(tripLog.valid)));
+  const newTrips=fresh(b.trips||[],savedTrips,r=>r.id);
   const ms=fresh(b.marks,store.marks,m=>JSON.stringify([m.lat,m.lng,m.time,m.name,m.kind]));
   const rs=fresh(b.routes,routes,r=>r.id).map(({id,name,points})=>({id,name,points:points.map(([x,y])=>[x,y])}));
   const ts=fresh(b.tracks,tracks,r=>r.id);
-  showPanel('Restore backup',`<p>Add ${ms.length} marks, ${rs.length} routes and ${ts.length} tracks. Existing routes and tracks with matching IDs stay unchanged.</p><label><input type="checkbox" id="usePrefs"> Also restore preferences</label><p>Restoring reopens Cape Nav.</p><button class="primary wide" id="restoreGo">Merge and reopen</button><button class="tile wide" id="restoreCancel">Cancel</button>`);
+  showPanel('Restore backup',`<p>Add ${ms.length} marks, ${rs.length} routes , ${ts.length} tracks and ${newTrips.length} trips. Existing routes and tracks with matching IDs stay unchanged.</p><label><input type="checkbox" id="usePrefs"> Also restore preferences</label><p>Restoring reopens Cape Nav.</p><button class="primary wide" id="restoreGo">Merge and reopen</button><button class="tile wide" id="restoreCancel">Cancel</button>`);
   $('#restoreCancel').onclick=settings;
   $('#restoreGo').onclick=async e=>{
    e.target.disabled=true;
    const prefs=$('#usePrefs').checked?Object.entries(b.prefs||{}).filter(([k,v])=>validPref(k,v)):[];
-   const changes=[['wcp_marks',JSON.stringify([...store.marks,...ms])],['wcp_routes_v1',JSON.stringify([...routes,...rs])],...prefs];
+   const changes=[[tripLog.key,JSON.stringify([...savedTrips,...newTrips].sort((a,b)=>b.start-a.start))],['wcp_marks',JSON.stringify([...store.marks,...ms])],['wcp_routes_v1',JSON.stringify([...routes,...rs])],...prefs];
    const previous=changes.map(([k])=>[k,localStorage.getItem(k)]);
    try{
     for(const [k,v] of changes)localStorage.setItem(k,v);
@@ -3714,11 +4014,11 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='10.3.1')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.3.1 ready offline');
+  if(e.data.version!=='10.4.0')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.4.0 ready offline');
  });
  sw.addEventListener('controllerchange',check);
- sw.register('./sw.js?cape-nav=1031',{updateViaCache:'none'}).then(check).catch(()=>{});
+ sw.register('./sw.js?cape-nav=1040',{updateViaCache:'none'}).then(check).catch(()=>{});
 });
 </script>
 </body></html>

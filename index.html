@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.5.5</title>
+<title>WestCoast Plotter 9.6.0</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -83,6 +83,25 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
 #inkOptions{margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:6px}
 #inkOptions label{display:flex;align-items:center;gap:10px;min-height:42px}
 #inkOptions input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+#oceanBadge{position:absolute;z-index:590;bottom:12px;left:50%;transform:translateX(-50%);background:#04101ff2;color:#e0edfa;border:1px solid #547188;border-radius:10px;padding:6px 10px;font:11px system-ui;line-height:1.5;min-width:184px;box-shadow:0 2px 10px #0006}
+#oceanBadge[hidden]{display:none}
+.oScale{height:6px;border-radius:5px;background:linear-gradient(90deg,#7456eb,#238dfe,#18c9cb,#4cd480,#f1da4b,#ff883c,#f34250);margin-top:3px}
+.oTicks{display:flex;justify-content:space-between;font-size:10px}
+@media(max-width:760px){#oceanBadge{bottom:89px;min-width:166px;padding:4px 7px;font-size:10px}}
+@media(max-height:480px){#oceanBadge{bottom:6px;min-width:155px}}
+#oceanMenu .choices{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#oceanMenu label{display:flex;align-items:center;gap:7px;color:var(--txt);font:13px system-ui;min-height:38px}
+#oceanMenu input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:var(--accent)}
+#oceanMenu input[type=range]{padding:0;accent-color:var(--accent);height:28px;margin:0}
+#oceanMenu p{font-size:12px;line-height:1.5;color:var(--muted)}
+#oceanMenu a,#oceanMenu output{color:var(--accent)}
+#oceanMenu #oMsg{color:var(--txt);font-weight:600}
+#oceanMenu button:disabled{opacity:.55}
+.oRead{line-height:1.6;font-size:13px}
+.flowDot{position:absolute;width:0;height:0}
+.flowDot::after{content:'';position:absolute;left:-2px;top:-2px;width:4px;height:4px;background:#007b97;border-radius:50%;animation:flowPulse var(--pulse) linear infinite}
+@keyframes flowPulse{from{transform:translateY(8px)}to{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){.flowDot{display:none}}
 </style>
 </head>
 <body>
@@ -116,7 +135,7 @@ html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
   </div>
   <div class="hud info"><div class="small">SPEED OVER GROUND</div><div class="big"><span id="sog">0.0</span> <span id="speedUnit" style="font-size:11px">kn</span></div><div class="small">POSITION <span id="coords">GPS unavailable</span></div></div>
   <div class="hud scale" id="scale">OFFLINE CHART</div>
-  <div id="toast"></div>
+  <button type="button" id="oceanBadge" aria-label="Ocean forecast settings" hidden></button><div id="toast"></div>
   <section class="panel" id="menu"><button class="close" data-close>✕</button><h2 id="paneltitle">Plotter menu</h2><div id="panelbody"></div></section>
  </main>
  <nav class="bottom">
@@ -163,7 +182,7 @@ function addMarker(latlng,kind='Waypoint',name=''){
  let m={lat:latlng.lat,lng:latlng.lng,kind,name:name||kind,time:new Date().toISOString()};
  store.marks.push(m);save();renderMapMarkers();toast(kind+' saved');
 }
-function showPanel(title,html){$('#paneltitle').textContent=title;$('#panelbody').innerHTML=html;$('#menu').classList.add('open')}
+function showPanel(title,html){$('#menu').scrollTop=0;$('#paneltitle').textContent=title;$('#panelbody').innerHTML=html;$('#menu').classList.add('open')}
 function closePanel(){$('#menu').classList.remove('open')}
 const map=L.map('map',{
  zoomControl:false,attributionControl:false,center:[-33.05,17.95],zoom:8,preferCanvas:true,
@@ -206,7 +225,7 @@ function setVectorHours(value){
 const fallback=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,opacity:.72,attribution:'© OpenStreetMap'}).addTo(map);
 map.on('contextmenu',e=>markerMenu(e.latlng));
 map.on('click',e=>{
- if(!store.measure)return;
+ if(!store.measure){ocean.inspect(e.latlng);return;}
  if(store.measurePts.length===0){
   store.measurePts=[e.latlng];
   store.measureA=L.marker(e.latlng,{draggable:true,icon:L.divIcon({className:'measure-flag',html:'<span>A</span>',iconSize:[34,34],iconAnchor:[17,30]}),zIndexOffset:1200}).addTo(store.measureLayer);
@@ -298,8 +317,8 @@ function themeRows(night){
  return Object.entries(palettes).filter(([,p])=>!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.5.5',`
-<section id="lighting">
+function settings(){showPanel('Plotter setup · 9.6.0',`
+<button class="tile wide" id="chartOcean"><strong>≋ Ocean conditions</strong><span>Temperature heatmap · Currents · Offline forecast</span></button><section id="lighting">
  <div id="inkOptions">
   <label><input id="inkToggle" type="checkbox">Black chart · theme colours</label>
   <small>Applies to all four dark themes. Lines, labels and symbols share one colour. Switch off to check original chart colours.</small>
@@ -312,6 +331,7 @@ function settings(){showPanel('Plotter setup · 9.5.5',`
 <h3>Dark themes</h3>
 ${themeRows(true)}
 <details id="oldThemes" ${palettes[store.palette].level?'':'open'}><summary>Classic themes</summary>${themeRows(false)}</details><hr><h3>Offline chart</h3><button class="primary wide" id="importChart">＋ Import MBTiles file</button><p style="font-size:11px;color:var(--muted)">MBTiles are opened locally on this device. SAS.Planet TMS charts are supported. Keep the original file as a backup.</p><button class="tile wide" id="exportMarks">Export waypoints (GeoJSON)</button><button class="tile wide" id="clearMarks">Delete all waypoints</button>`);
+ $('#chartOcean').onclick=ocean.menu;
  const buttons=document.querySelectorAll('[data-palette]');
  function selectTheme(){
   for(const b of buttons){
@@ -356,7 +376,7 @@ function refreshUnitDisplays(){
 function saveUnit(kind,value){
  store.units[kind]=value;
  localStorage.setItem('wcp_unit_'+kind,value);
- refreshUnitDisplays();
+ refreshUnitDisplays();ocean.draw();
 }
 document.addEventListener('fullscreenchange',()=>{const b=$('#toolsFullscreen');if(b)b.textContent=document.fullscreenElement?'Exit full screen':'Enter full screen'});
 async function toggleFullscreen(){
@@ -372,7 +392,7 @@ async function toggleFullscreen(){
  if(b)b.textContent=document.fullscreenElement?'Exit full screen':'Enter full screen';
 }
 
-function tools(){showPanel('Navigation tools',`
+function tools(){showPanel('Navigation tools',`<button class="tile wide" id="toolOcean"><strong>≋ Ocean conditions</strong><span>Temperature heatmap · Currents · Offline forecast</span></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⛶ Display</strong><span>Use the browser's full-screen mode where supported.</span>
  <button class="primary wide" id="toolsFullscreen" style="margin-top:10px">Enter full screen</button>
@@ -400,7 +420,7 @@ function tools(){showPanel('Navigation tools',`
  <button class="tile" id="exporttrack"><strong>⇩ Export track</strong><span>Download recorded track as GPX</span></button>
 </div>
 <p style="color:var(--muted);font-size:11px">The vector assumes your current speed and course remain unchanged. GPS course may be unavailable at low speed. Browser full-screen support varies; installing the app from the browser menu is the best way to hide browser controls. This prototype does not replace certified navigation equipment.</p>`);
- $('#toolsFullscreen').onclick=toggleFullscreen;
+ $('#toolOcean').onclick=ocean.menu; $('#toolsFullscreen').onclick=toggleFullscreen;
  $('#toolsDistanceUnit').value=store.units.distance;
  $('#toolsSpeedUnit').value=store.units.speed;
  $('#toolsDepthUnit').value=store.units.depth;
@@ -569,6 +589,223 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';await 
 if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);if(Number.isFinite(c.heading)&&c.heading>=0)store.course=c.heading;else if(previous){const moved=L.latLng(previous).distanceTo(L.latLng(store.gps));if(moved>=5)store.course=bearingBetween(previous,store.gps)}store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';$('#coords').textContent=c.latitude.toFixed(4)+', '+c.longitude.toFixed(4);$('#sog').textContent=convertSpeed(store.sogKnots).toFixed(1);$('#speedUnit').textContent=currentSpeedUnit();if(!store.gpsMarker){store.gpsMarker=L.circleMarker(store.gps,{radius:7,color:'#fff',weight:2,fillColor:'#1ec8ee',fillOpacity:1}).addTo(map);map.setView(store.gps,11)}else store.gpsMarker.setLatLng(store.gps);if(store.tracking)store.track.push({lat:c.latitude,lng:c.longitude,time:new Date().toISOString()});updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
 applyPalette();
+// Ocean samples are separate from chart storage. Only an explicit download uses the network.
+const ocean=(()=>{
+ const key='wcp_ocean_1',prefs='wcp_ocean_prefs',hour=3600,now=()=>Date.now()/1000;
+ function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+ let data=read(key),cfg={heat:true,flow:true,speed:true,alpha:48,...read(prefs)},busy=false,message='',idx=0,follow=true,popup=null;
+ const badge=$('#oceanBadge'),canvas=document.createElement('canvas');
+ const pane=map.createPane('oceanPane');
+ pane.style.zIndex='320';pane.style.pointerEvents='none';
+ const dots=document.createElement('div');dots.className='leaflet-zoom-hide';
+ pane.append(canvas,dots);canvas.style.position='absolute';canvas.className='leaflet-zoom-hide';
+ const fmt=t=>new Date(t*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+ const current=()=>data?Math.max(0,Math.floor((now()-data.time[0])/hour)):0;
+ const expired=()=>!data||current()>=data.time.length;
+ const enabled=()=>!expired()&&(cfg.heat||cfg.flow);
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ const colours=[[116,86,235],[35,141,254],[24,201,203],[76,212,128],[241,218,75],[255,136,60],[243,66,80]];
+ const ramp=Array.from({length:301},(_,i)=>{
+  const a=Math.min(5,Math.floor(i/50)),f=i/50-a;
+  return colours[a].map((v,k)=>Math.round(v*(1-f)+colours[a+1][k]*f));
+ });
+ const legend='<div class="oScale"></div><div class="oTicks"><span>≤8°</span><span>12</span><span>16</span><span>20</span><span>≥24°C</span></div>';
+ function plan(){
+  const b=map.getBounds(),w=b.getWest(),e=b.getEast(),s=b.getSouth(),n=b.getNorth();
+  if(e-w>9||n-s>9||w< -180||e>180||s< -80||n>80)return null;
+  // Centres of the 1/12 degree global marine model grid, with a margin.
+  function axis(lo,hi,max){
+   const start=Math.floor(lo*12-.5),end=Math.ceil(hi*12-.5);
+   const step=Math.max(1,Math.ceil((end-start)/(max-1)));
+   const count=Math.ceil((end-start)/step)+1;
+   return {first:(start+.5)/12,delta:step/12,count};
+  }
+  let x=axis(w,e,25),y=axis(s,n,25);
+  while(x.count*y.count>192){
+   if(x.count>2&&(y.count<=2||x.delta*Math.cos((s+n)*Math.PI/360)<=y.delta))x=axis(w,e,x.count-1);
+   else y=axis(s,n,y.count-1);
+  }
+  return {west:x.first,south:y.first,dx:x.delta,dy:y.delta,nx:x.count,ny:y.count};
+ }
+ const point=(d,x,y)=>[d.south+y*d.dy,d.west+x*d.dx];
+ function bounds(d){return L.latLngBounds(point(d,0,0),point(d,d.nx-1,d.ny-1))}
+ async function download(){
+  const d=plan();if(!d||busy)return;
+  busy=true;message='Downloading 48 forecast hours…';status();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+  try{
+   const coords=[];
+   for(let y=0;y<d.ny;y++)for(let x=0;x<d.nx;x++)coords.push(point(d,x,y));
+   d.cells=[];
+   for(let i=0;i<coords.length;i+=48){
+    const part=coords.slice(i,i+48);
+    const params=new URLSearchParams({latitude:part.map(v=>v[0].toFixed(5)).join(','),longitude:part.map(v=>v[1].toFixed(5)).join(','),hourly:'sea_surface_temperature,ocean_current_velocity,ocean_current_direction',forecast_hours:'48',wind_speed_unit:'kn',timeformat:'unixtime',cell_selection:'nearest',timezone:'GMT'});
+    const res=await fetch('https://marine-api.open-meteo.com/v1/marine?'+params,{cache:'no-store',signal:controller.signal,referrerPolicy:'no-referrer'});
+    if(!res.ok)throw Error(res.status===429?'Request limit reached. Try again later.':'Marine service returned '+res.status+'.');
+    const raw=await res.json(),rows=Array.isArray(raw)?raw:[raw];
+    if(rows.length!==part.length)throw Error('Incomplete forecast.');
+    for(const row of rows){
+     const h=row.hourly,u=row.hourly_units;
+     if(!h||u?.ocean_current_velocity!=='kn'||u.sea_surface_temperature!=='°C'||u.ocean_current_direction!=='°'||h.time?.length!==48)throw Error('Unexpected forecast format.');
+     if(!d.time)d.time=h.time;
+     if(h.time.some((t,j)=>!Number.isFinite(t)||t!==d.time[0]+j*hour))throw Error('Forecast hours changed. Retry.');
+     const cell=[h.sea_surface_temperature,h.ocean_current_velocity,h.ocean_current_direction];
+     if(cell.some(a=>!Array.isArray(a)||a.length!==48||a.some(v=>v!==null&&!Number.isFinite(v))))throw Error('Incomplete marine data.');
+     d.cells.push(cell);
+    }
+    message='Checked '+d.cells.length+' of '+coords.length+' points…';status();
+   }
+   if(!d.cells.some(c=>c[0].some(Number.isFinite)||c[1].some(Number.isFinite)))throw Error('No marine data here. Move the chart offshore.');
+   if(d.time[47]+hour<=now())throw Error('Forecast expired. Check device time.');
+   d.saved=now();
+   localStorage.setItem(key,JSON.stringify(d));
+   data=d;follow=true;idx=current();if(!cfg.heat&&!cfg.flow)cfg.heat=true;
+   message='Saved 48 hours on this device.';save();draw();
+  }catch(e){message=(e.name==='QuotaExceededError'?'Insufficient device storage.':e.name==='AbortError'?'Request timed out.':e.message==='Failed to fetch'?'Could not reach Open-Meteo. Check your connection.':e.message)+(data?' Previous forecast kept.':'')}
+  finally{clearTimeout(timer);busy=false;if($('#oceanMenu')&&$('#menu').classList.contains('open'))menu();else toast(data?.saved===d.saved&&d.saved?'Ocean forecast saved':'Ocean download failed')}
+ }
+ function save(){try{localStorage.setItem(prefs,JSON.stringify(cfg))}catch{}}
+ function sample(x,y){
+  const {nx,ny,cells}=data;
+  if(x<0||x>nx-1||y<0||y>ny-1)return null;
+  const near=cells[Math.round(y)*nx+Math.round(x)];
+  let t=null;
+  if(near[0][idx]!=null){
+   const a=Math.min(nx-2,Math.floor(x)),b=Math.min(ny-2,Math.floor(y)),fx=x-a,fy=y-b;
+   let sum=0,w=0;
+   for(let j=0;j<=1;j++)for(let k=0;k<=1;k++){
+    const v=cells[(b+j)*nx+a+k][0][idx];
+    if(v!=null){const m=(k?fx:1-fx)*(j?fy:1-fy);sum+=v*m;w+=m}
+   }
+   if(w)t=sum/w;
+  }
+  return [t,near[1][idx],near[2][idx]];
+ }
+ function probe(ll){return sample((ll.lng-data.west)/data.dx,(ll.lat-data.south)/data.dy)}
+ const speed=v=>convertSpeed(v).toFixed(1)+' '+currentSpeedUnit();
+ function draw(){
+  if(popup){map.closePopup(popup);popup=null}
+  dots.replaceChildren();canvas.style.display='none';badge.hidden=true;
+  if(!enabled())return;
+  if(follow||idx<current())idx=current();
+  badge.hidden=false;
+  const visible=map.getBounds().intersects(bounds(data));
+  badge.innerHTML=visible?'<b>Forecast · '+fmt(data.time[idx])+'</b>'+(cfg.heat?legend:'')+'<div>Open-Meteo · Copernicus</div>'+(map.hasLayer(fallback)?'<div>© OpenStreetMap contributors</div>':''):'Outside saved area · Ocean';
+  if(!visible)return;
+  const {x:w,y:h}=map.getSize();if(!w||!h)return;
+  L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));
+  const ratio=Math.min(2,devicePixelRatio||1);
+  canvas.width=w*ratio;canvas.height=h*ratio;canvas.style.width=w+'px';canvas.style.height=h+'px';
+  canvas.style.display='block';
+  const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
+  if(cfg.heat){
+   const heat=document.createElement('canvas'),a=heat.width=Math.ceil(w/3),b=heat.height=Math.ceil(h/3),g=heat.getContext('2d'),im=g.createImageData(a,b);
+   const xs=Array.from({length:a},(_,x)=>(map.containerPointToLatLng([(x+.5)*w/a,0]).lng-data.west)/data.dx);
+   for(let y=0;y<b;y++){
+    const fy=(map.containerPointToLatLng([0,(y+.5)*h/b]).lat-data.south)/data.dy;
+    for(let x=0;x<a;x++){
+     const t=sample(xs[x],fy)?.[0];if(t==null)continue;
+     const colour=ramp[clamp(Math.round((t-8)*300/16),0,300)],k=(y*a+x)*4;
+     im.data[k]=colour[0];im.data[k+1]=colour[1];im.data[k+2]=colour[2];im.data[k+3]=255;
+    }
+   }
+   g.putImageData(im,0,0);ctx.globalAlpha=cfg.alpha/100;ctx.drawImage(heat,0,0,w,h);ctx.globalAlpha=1;
+  }
+  if(cfg.flow){
+   ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineJoin='round';
+   const top=map.getContainer().getBoundingClientRect().top;
+   const reserved=[...document.querySelectorAll('.lefttools,.righttools,.info,.scale,#oceanBadge,#clearMeasurement:not([hidden])')].map(el=>el.getBoundingClientRect());
+   const nx=Math.max(1,Math.floor(w/88)),ny=Math.max(1,Math.floor(h/78));
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const x=(i+.5)*w/nx,y=(j+.5)*h/ny-7;
+    if(reserved.some(r=>x+26>r.left&&x-26<r.right&&y+top+36>r.top&&y+top-20<r.bottom))continue;
+    const v=probe(map.containerPointToLatLng([x,y]));if(v?.[1]==null)continue;
+    ctx.save();ctx.translate(x,y);ctx.fillStyle='white';ctx.strokeStyle='#03111e';ctx.lineWidth=3;
+    if(cfg.speed){const label=speed(v[1]);ctx.strokeText(label,0,32);ctx.fillText(label,0,32)}
+    ctx.beginPath();
+    if(v[1]>0&&v[2]!=null){
+     ctx.rotate(v[2]*Math.PI/180);const len=10+Math.min(8,v[1]*4);
+     if(cfg.motion){
+      const dot=document.createElement('div'),loc=map.containerPointToLayerPoint([x,y]);
+      dot.className='flowDot';dot.style.cssText='left:'+loc.x+'px;top:'+loc.y+'px;transform:rotate('+v[2]+'deg);--pulse:'+clamp(1.5/v[1],.6,3)+'s';
+      dots.append(dot);
+     }
+     ctx.moveTo(0,-len);ctx.lineTo(7,-len+11);ctx.lineTo(2,-len+9);ctx.lineTo(2,len);ctx.lineTo(-2,len);ctx.lineTo(-2,-len+9);ctx.lineTo(-7,-len+11);ctx.closePath();
+    }else ctx.arc(0,0,3,0,Math.PI*2);
+    ctx.stroke();ctx.fill();ctx.restore();
+   }
+  }
+ }
+ function status(){
+  if(!$('#oceanMenu'))return;
+  const d=plan();
+  $('#oDownload').disabled=busy||!d;
+  $('#oDownload').textContent=busy?'Downloading…':!d?'Zoom in to download':data?'Refresh or replace saved area':'Download visible area · 48 h';
+  $('#oMsg').textContent=message;
+  $('#oArea').textContent=d?'Visible area · '+d.nx*d.ny+' samples · spacing about '+Math.round(111*d.dx*Math.cos(map.getCenter().lat*Math.PI/180))+' × '+Math.round(111*d.dy)+' km':'Zoom in on a smaller coastal area.';
+ }
+ function menu(){
+  const ok=!expired();
+  if(ok&&(follow||idx<current()))idx=current();
+  const choice=(k,label)=>'<label><input type="checkbox" id="o'+k+'" '+(cfg[k]?'checked':'')+'>'+label+'</label>';
+  showPanel('Ocean conditions',`<div id="oceanMenu">
+   <div class="tile">
+    <strong>${data?(ok?'Saved '+fmt(data.saved):'Forecast expired'):'No saved forecast'}</strong>
+    ${ok?'<p>Saved grid · '+Math.round(111*data.dx*Math.cos(bounds(data).getCenter().lat*Math.PI/180))+' × '+Math.round(111*data.dy)+' km · through '+fmt(data.time[47])+'</p>':''}
+    <p id="oArea"></p>
+    <button class="primary wide" id="oDownload"></button>
+    <p id="oMsg" role="status"></p>
+    <p>Downloads send a grid of visible map coordinates to Open-Meteo. One area is saved at a time.</p>
+   </div>
+   ${ok?`<label for="oTime">Forecast · local time <output id="oWhen">${fmt(data.time[idx])}</output></label>
+   <input type="range" id="oTime" min="${current()}" max="47" value="${idx}" aria-label="Forecast hour">
+   <div class="grid"><button class="tile" id="oNow">Current hour</button><button class="tile" id="oFit">View saved area</button></div>`:''}
+   <div class="choices">${choice('heat','Sea temperature')}${choice('flow','Currents')}${choice('speed','Speed labels')}${choice('motion','Animate flow')}</div>
+   <label for="oAlpha">Heatmap opacity <output id="oOpacity">${cfg.alpha}%</output></label>
+   <input type="range" id="oAlpha" min="10" max="90" value="${cfg.alpha}">${legend}
+   <p>Arrows point with the current. Tap the chart for an estimate. Temperature is blended between samples. Current uses the nearest sample. Blanks indicate missing coverage.</p>
+   <button class="primary wide" id="oDone">Back to chart</button>
+   <p>Model grid ≈8 km. Coastal coverage is approximate and may extend over land. Do not use for navigation. Times are local.</p>
+   <p>Derived from <a target="_blank" rel="noopener" href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Generated using E.U. Copernicus Marine Service Information · Météo-France <a target="_blank" rel="noopener" href="https://doi.org/10.48670/moi-00017">currents</a> and <a target="_blank" rel="noopener" href="https://doi.org/10.48670/moi-00016">temperature</a>.</p>
+  </div>`);
+  $('#menu').scrollTop=0;status();
+  $('#oDownload').onclick=download;$('#oDone').onclick=closePanel;
+  function sync(){
+   $('#omotion').disabled=$('#ospeed').disabled=!cfg.flow;$('#oAlpha').disabled=!cfg.heat;
+   $('#oOpacity').textContent=cfg.alpha+'%';
+  }
+  sync();
+  for(const k of ['heat','flow','speed','motion'])$('#o'+k).onchange=e=>{cfg[k]=e.target.checked;save();sync();draw()};
+  let alphaFrame;$('#oAlpha').oninput=e=>{cfg.alpha=+e.target.value;sync();if(!alphaFrame)alphaFrame=requestAnimationFrame(()=>{alphaFrame=null;draw()})};
+  $('#oAlpha').onchange=save;
+  if(ok){
+   let frame;function repaint(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}
+   function setHour(n){idx=n;follow=idx===current();repaint();$('#oTime').value=idx;$('#oWhen').textContent=fmt(data.time[idx])}
+   $('#oTime').oninput=e=>setHour(+e.target.value);
+   $('#oNow').onclick=()=>setHour(current());
+   $('#oFit').onclick=()=>{closePanel();map.fitBounds(bounds(data),{padding:[12,12]})};
+  }
+ }
+ function inspect(ll){
+  if(!enabled())return;
+  if(idx<current())draw();
+  const s=probe(ll);
+  if(!s||s[0]==null&&s[1]==null)return;
+  const [t,v,a]=s,dir=a==null||!v?'':' toward '+Math.round(a%360)+'°';
+  popup=L.popup({autoPan:false}).setLatLng(ll).setContent('<div class="oRead"><b>Forecast · '+fmt(data.time[idx])+'</b><br>Surface '+(t==null?'unavailable':t.toFixed(1)+' °C')+'<br>Current '+(v==null?'unavailable':speed(v)+dir)+'</div>').openOn(map);
+ }
+ badge.onclick=menu;
+ map.on('moveend resize',()=>{draw();status()});
+ function tick(){
+  if(!data)return;
+  if((expired()&&!badge.hidden)||(!expired()&&idx<current())){draw();if($('#oceanMenu')&&$('#menu').classList.contains('open'))menu()}
+ }
+ document.addEventListener('visibilitychange',tick);
+ setInterval(tick,30000);
+ draw();
+ return {menu,inspect,draw};
+})();
+
 restoreSavedChart();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>

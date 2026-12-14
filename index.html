@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.7.5</title>
+<title>WestCoast Plotter 9.7.6</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -279,6 +279,15 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
 #lastCapture{display:block;color:var(--accent);padding:9px 0;font-weight:600;overflow-wrap:anywhere}
 #lastCapture[hidden]{display:none}
 .captureCredit{position:absolute;bottom:2px;right:5px;background:#051321cd;color:#fff;padding:2px 5px;font:10px system-ui;z-index:790}
+
+#fixLabel{display:grid;gap:1px;font-size:9px}
+#gpsAccuracy{font-size:11px;font-weight:600;color:var(--txt)}
+#coords{font-size:12px;white-space:pre-line;text-align:right;line-height:1.22}
+#positionRow{gap:9px}
+#coordExample{display:block;margin:2px 0 9px;font-variant-numeric:tabular-nums}
+.markLine .markText small:first-of-type{white-space:normal;overflow-wrap:normal}
+@media(max-width:760px) and (min-height:511px){#oceanBadge{bottom:120px}#app.guiding #oceanBadge{bottom:137px}}
+@media(max-height:510px){#coords{font-size:11px}}
 </style>
 </head>
 <body>
@@ -317,7 +326,7 @@ html[data-ink] #map,html[data-ink] #mapwrap{background:#000!important}
     <div title="Course over ground · true north"><label>COG</label><b id="cog">—</b></div>
     <button id="compassInfo" aria-label="Device heading and compass settings" title="Device heading · tap for details"><label>HDG ⓘ</label><b id="hdg">—</b></button>
    </div>
-   <div id="routeOffset"></div><div class="small" id="positionRow">POSITION <span id="coords">GPS unavailable</span></div>
+   <div id="routeOffset"></div><div class="small" id="positionRow"><span id="fixLabel">POSITION<b id="gpsAccuracy" title="Estimated horizontal accuracy">—</b></span><span id="coords">GPS unavailable</span></div>
   </div>
   <button type="button" id="oceanBadge" aria-label="Ocean forecast settings" hidden></button><div id="toast"></div>
   <section class="panel" id="menu"><button class="close" data-close>✕</button><h2 id="paneltitle">Plotter menu</h2><div id="panelbody"></div></section>
@@ -368,10 +377,35 @@ function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':
 let markLayer=null;
 const pins=new Map();
 function markName(m){return m.name&&m.name!==m.kind?m.kind+' · '+m.name:m.kind||'Waypoint'}
+const coordinateModes=['dms','ddm','dd'];
+let coordinateMode=localStorage.getItem('wcp_coordinates');
+if(!coordinateModes.includes(coordinateMode))coordinateMode='dms';
+let positionStamp=0,positionAccuracy=null;
+function coordinate(v,lon=false){
+ const n=Number(v);
+ if(!Number.isFinite(n))return '—';
+ const direction=lon?(n<0?'W':'E'):(n<0?'S':'N');
+ if(coordinateMode==='dd')return Math.abs(n).toFixed(6)+'°'+direction;
+ // Round the whole angle first so seconds and minutes always roll over together.
+ const dms=coordinateMode==='dms',base=dms?36000:60000;
+ const ticks=Math.round(Math.abs(n)*base);
+ const degrees=String(Math.floor(ticks/base)).padStart(lon?3:2,'0')+'°';
+ const rest=ticks%base;
+ if(!dms)return degrees+(rest/1000).toFixed(3).padStart(6,'0')+'′'+direction;
+ return degrees+String(Math.floor(rest/600)).padStart(2,'0')+'′'+
+  (rest%600/10).toFixed(1).padStart(4,'0')+'″'+direction;
+}
+function coordsText(lat,lon){return coordinate(lat)+'  '+coordinate(lon,true)}
+function displayPosition(){
+ const ok=store.gps&&positionStamp>0&&Date.now()-positionStamp<15000;
+ $('#coords').textContent=ok?coordinate(store.gps[0])+'\n'+coordinate(store.gps[1],true):'GPS unavailable';
+ $('#gpsAccuracy').textContent=ok&&Number.isFinite(positionAccuracy)&&positionAccuracy>=0?'±'+Math.ceil(positionAccuracy)+' m':'—';
+}
+
 function markInfo(m){
  const when=new Date(m.time),valid=m.time&&Number.isFinite(when.getTime());
  const dt=valid?when.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Date unavailable';
- return `<strong>${markIcons[m.kind]||'📍'} ${escapeHtml(markName(m))}</strong><small>${Number(m.lat).toFixed(6)}, ${Number(m.lng).toFixed(6)}</small><small>${dt}</small>`;
+ return `<strong>${markIcons[m.kind]||'📍'} ${escapeHtml(markName(m))}</strong><small>${coordsText(m.lat,m.lng)}</small><small>${dt}</small>`;
 }
 function replaceMarks(next){
  try{localStorage.setItem('wcp_marks',JSON.stringify(next))}
@@ -563,7 +597,7 @@ function startMeasurement(){
  button.hidden=false;
  toast('Tap chart to place A, then B');
 }
-function markerMenu(ll){showPanel('Add marker',`<p>Position: ${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}</p><div class="grid">${['Waypoint','Snoek','Crayfish','Galjoen','Harders','Hotnots','MOB'].map(k=>`<button class="tile" data-kind="${k}"><strong>${({Waypoint:'📍',Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',MOB:'🆘'})[k]} ${k}</strong><span>Save at selected position</span></button>`).join('')}</div><label>Optional note</label><input id="marknote" placeholder="Bait, depth, conditions...">`);$('#panelbody').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{addMarker(ll,b.dataset.kind,$('#marknote').value);closePanel()})}
+function markerMenu(ll){showPanel('Add marker',`<p>Position: ${coordsText(ll.lat,ll.lng)}</p><div class="grid">${['Waypoint','Snoek','Crayfish','Galjoen','Harders','Hotnots','MOB'].map(k=>`<button class="tile" data-kind="${k}"><strong>${({Waypoint:'📍',Snoek:'🐟',Crayfish:'🦞',Galjoen:'🐠',Harders:'🐟',Hotnots:'🐡',MOB:'🆘'})[k]} ${k}</strong><span>Save at selected position</span></button>`).join('')}</div><label>Optional note</label><input id="marknote" placeholder="Bait, depth, conditions...">`);$('#panelbody').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{addMarker(ll,b.dataset.kind,$('#marknote').value);closePanel()})}
 function usingInk(){
  return store.palette!=='Original'&&localStorage.getItem('wcp_dark_chart')!=='off';
 }
@@ -598,10 +632,15 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup · 9.7.5',`
+function settings(){showPanel('Plotter setup · 9.7.6',`
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
+ <label class="unitrow" for="coordMode">Position<select id="coordMode">
+ <option value="dms">Degrees, minutes, seconds</option>
+ <option value="ddm">Degrees, decimal minutes</option>
+ <option value="dd">Decimal degrees</option></select></label>
+ <small id="coordExample"></small>
  <label class="unitrow" for="toolsDistanceUnit">Distance<select id="toolsDistanceUnit"><option value="nm">Nautical miles (NM)</option><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select></label>
  <label class="unitrow" for="toolsSpeedUnit">Speed<select id="toolsSpeedUnit"><option value="kn">Knots</option><option value="kmh">Kilometres per hour (km/h)</option><option value="mph">Miles per hour (mph)</option></select></label>
  <label class="unitrow" for="toolsDepthUnit">Depth<select id="toolsDepthUnit"><option value="m">Metres (m)</option><option value="ft">Feet (ft)</option></select></label>
@@ -623,6 +662,13 @@ ${themeRows(true)}
 <details id="oldThemes" ${palettes[store.palette].level?'':'open'}><summary>Classic themes</summary>${themeRows(false)}</details>`);
  $('#toolsFullscreen').textContent=document.fullscreenElement?'Exit full screen':'Enter full screen';
  $('#toolsFullscreen').onclick=toggleFullscreen;
+ $('#coordMode').value=coordinateMode;
+ function example(){ $('#coordExample').textContent='Example · '+coordsText(-32.755,18.09) }
+ example();
+ $('#coordMode').onchange=e=>{
+  coordinateMode=e.target.value;localStorage.setItem('wcp_coordinates',coordinateMode);
+  displayPosition();example();map.closePopup();
+ };
  $('#toolsDistanceUnit').value=store.units.distance;
  $('#toolsSpeedUnit').value=store.units.speed;
  $('#toolsDepthUnit').value=store.units.depth;
@@ -957,7 +1003,7 @@ const planner=(()=>{
  }
  function pointMenu(i){
   const p=route.points[i];
-  showPanel('Point '+(i+1),`<p>${p[0].toFixed(6)}, ${p[1].toFixed(6)}</p>
+  showPanel('Point '+(i+1),`<p>${coordsText(...p)}</p>
    ${i<route.points.length-1?'<button class="tile wide" id="rInsert">Insert a point halfway to the next point</button>':''}
    <button class="tile wide warn" id="rRemove">Remove this point</button>`);
   if($('#rInsert'))$('#rInsert').onclick=()=>{
@@ -974,7 +1020,7 @@ const planner=(()=>{
   $('#rUndo').onclick=()=>{if(undo.length){route.points=undo.pop();render();count();closePanel()}};
   $('#rGps').onclick=()=>{if(!fresh())return toast('Waiting for a current GPS fix');add(L.latLng(store.gps));map.panTo(store.gps)};
   $('#rMarks').onclick=()=>{
-   showPanel('Add a saved mark',store.marks.map((m,i)=>`<button class="tile wide" data-append="${i}"><strong>${escapeHtml(m.name||m.kind)}</strong><small>${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</small></button>`).join('')||'No saved marks yet.');
+   showPanel('Add a saved mark',store.marks.map((m,i)=>`<button class="tile wide" data-append="${i}"><strong>${escapeHtml(m.name||m.kind)}</strong><small>${coordsText(m.lat,m.lng)}</small></button>`).join('')||'No saved marks yet.');
    document.querySelectorAll('[data-append]').forEach(b=>b.onclick=()=>{const m=store.marks[+b.dataset.append];closePanel();add(m);map.panTo([m.lat,m.lng])});
   };
   $('#rSave').onclick=nameRoute;
@@ -1002,7 +1048,7 @@ const planner=(()=>{
  function details(){
   showPanel(route.name,`<p>${summary(route)}</p>
    <button class="tile wide" id="rOverview">Show full route</button>
-   ${route.points.map((p,i)=>`<div class="leg"><b>${i+1}</b><span>${p[0].toFixed(5)}<br>${p[1].toFixed(5)}</span><small>${i?brg(route.points[i-1],p)+'<br>'+dist(distance(route.points[i-1],p)):'Start'}</small></div>`).join('')}
+   ${route.points.map((p,i)=>`<div class="leg"><b>${i+1}</b><span>${coordinate(p[0])}<br>${coordinate(p[1],true)}</span><small>${i?brg(route.points[i-1],p)+'<br>'+dist(distance(route.points[i-1],p)):'Start'}</small></div>`).join('')}
    <button class="tile wide warn" id="rDelete">Delete route</button><button class="tile wide" id="rHide">Hide route</button>`);
   $('#rOverview').onclick=()=>{closePanel();fit()};
   $('#rHide').onclick=end;
@@ -1010,7 +1056,7 @@ const planner=(()=>{
  }
  
  function targets(selected){
-  return '<label for="rTarget">Target point</label><select id="rTarget">'+route.points.map((p,i)=>`<option value="${i}" ${i===selected?'selected':''}>${i+1} · ${p[0].toFixed(5)}, ${p[1].toFixed(5)}</option>`).join('')+'</select>';
+  return '<label for="rTarget">Target point</label><select id="rTarget">'+route.points.map((p,i)=>`<option value="${i}" ${i===selected?'selected':''}>${i+1} · ${coordsText(...p)}</option>`).join('')+'</select>';
  }
  function autoBox(checked){
   return `<label style="display:flex;align-items:center;gap:10px;font-size:13px"><input id="rAuto" type="checkbox" style="width:20px;height:20px;flex-shrink:0" ${checked?'checked':''}>Advance after two GPS fixes within 30 m of the target</label>`;
@@ -1300,7 +1346,7 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';await 
 const degreesText=angle=>String((Math.round(angle)%360+360)%360).padStart(3,'0')+'°';
 function courseDisplay(valid){
  $('#cog').textContent=valid&&Number.isFinite(store.course)?degreesText(store.course)+'T':'—';
- if(!valid){$('#sog').textContent='—';$('#coords').textContent='GPS unavailable'}
+ if(!valid){$('#sog').textContent='—';positionStamp=0;displayPosition()}
 }
 const compass=(()=>{
  const api=window.DeviceOrientationEvent,requiresPermission=typeof api?.requestPermission==='function';
@@ -1411,7 +1457,7 @@ function updateBoat(pos){
  el.setAttribute('aria-label',moving?'GPS course '+Math.round(store.course)+' degrees true':'GPS position · course unavailable');
 }
 
-if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';$('#coords').textContent=c.latitude.toFixed(4)+', '+c.longitude.toFixed(4);$('#sog').textContent=Number.isFinite(c.speed)&&c.speed>=0?convertSpeed(store.sogKnots).toFixed(1):'—';$('#speedUnit').textContent=currentSpeedUnit();updateBoat(pos);planner.position(pos);if(store.tracking)store.track.push({lat:c.latitude,lng:c.longitude,time:new Date().toISOString()});updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{planner.position(null);store.course=null;courseAnchor=null;clearVector();$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
+if(navigator.geolocation){navigator.geolocation.watchPosition(pos=>{let c=pos.coords;const previous=store.lastFix;store.gps=[c.latitude,c.longitude];store.sogKnots=(Number.isFinite(c.speed)&&c.speed>=0?c.speed*1.94384:0);store.lastFix=store.gps.slice();$('#gpsstatus').innerHTML='<i class="dot" style="background:#4dd18a"></i>GPS FIX';positionStamp=pos.timestamp;positionAccuracy=c.accuracy;displayPosition();$('#sog').textContent=Number.isFinite(c.speed)&&c.speed>=0?convertSpeed(store.sogKnots).toFixed(1):'—';$('#speedUnit').textContent=currentSpeedUnit();updateBoat(pos);planner.position(pos);if(store.tracking)store.track.push({lat:c.latitude,lng:c.longitude,time:new Date().toISOString()});updateVector();const status=$('#vectorStatus');if(status&&store.vectorHours)status.textContent=!Number.isFinite(store.course)?'Waiting for course over ground':(store.sogKnots<0.3?'Waiting for movement':`${formatDistance(store.sogKnots*store.vectorHours)} projected`)},err=>{planner.position(null);store.course=null;courseAnchor=null;clearVector();$('#gpsstatus').innerHTML='<i class="dot"></i>GPS OFF'}, {enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);
 applyPalette();
 // Ocean samples are separate from chart storage. Only an explicit download uses the network.

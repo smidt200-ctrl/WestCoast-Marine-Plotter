@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="manifest.webmanifest">
-<title>WestCoast Plotter 9.5.4</title>
+<title>WestCoast Plotter 9.5.5</title>
 <link rel="stylesheet" href="./leaflet.css">
 <style>
 :root{--bg:#071522;--panel:#0c2235;--panel2:#102b41;--line:#24465e;--txt:#e8f3fa;--muted:#9bb4c6;--accent:#25b9d4;--danger:#ff625d}
@@ -76,9 +76,29 @@ label,.brand small,.status,.info .small,.tool .sub,.tile span{color:var(--muted)
 #lighting small{color:var(--muted);display:block;margin:0 0 10px}
 #oldThemes summary{padding:12px 0;cursor:pointer;color:var(--muted)}
 html[data-night] .primary,html[data-night] .popupbtn{background:var(--panel2);color:var(--accent);border:1px solid var(--line)}
+
+/* Filter individual raster images. Leaflet's tile pane itself has zero layout size. */
+html[data-ink] .leaflet-tile-pane{filter:none}
+html[data-ink] .leaflet-tile-pane img.leaflet-tile{filter:url(#chartInk)}
+#inkOptions{margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:6px}
+#inkOptions label{display:flex;align-items:center;gap:10px;min-height:42px}
+#inkOptions input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="chartInk" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+   <feColorMatrix type="matrix" values="-.23 -.62 -.15 0 1  -.23 -.62 -.15 0 1  -.23 -.62 -.15 0 1  0 0 0 1 0"/>
+   <feComponentTransfer>
+    <feFuncR type="table" tableValues="0 .029 .108 .25 .43 .60 .74 .84 .92 .97 1"/>
+    <feFuncG type="table" tableValues="0 .029 .108 .25 .43 .60 .74 .84 .92 .97 1"/>
+    <feFuncB type="table" tableValues="0 .029 .108 .25 .43 .60 .74 .84 .92 .97 1"/>
+   </feComponentTransfer>
+   <feColorMatrix type="matrix" id="inkColour" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+  </filter>
+ </defs>
+</svg>
 <div id="app">
  <header class="top"><div class="brand">WESTCOAST <small>MARINE PLOTTER</small></div><div class="status"><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div></header>
  <main id="mapwrap">
@@ -243,13 +263,29 @@ function renderMarks(){
   if(Number.isInteger(index)&&index>=0&&index<store.marks.length){store.marks.splice(index,1);save();renderMapMarkers();renderMarks();toast('Mark deleted from chart and list')}
  });
 }
-function brightnessKey(){return 'wcp_light_'+store.palette}
+function usingInk(){
+ return !!palettes[store.palette].level && localStorage.getItem('wcp_dark_chart')!=='off';
+}
+function brightnessKey(){return (usingInk()?'wcp_ink_light_':'wcp_light_')+store.palette}
 function chartLevel(){
  const n=Number(localStorage.getItem(brightnessKey()));
- return n>=20&&n<=100?n:palettes[store.palette].level??Math.round(Number(palettes[store.palette].bright)*100);
+ return n>=20&&n<=100?n:usingInk()?85:palettes[store.palette].level??Math.round(Number(palettes[store.palette].bright)*100);
 }
 function lightChart(){
  const p=palettes[store.palette], level=chartLevel();
+ const ink=usingInk();
+ if(ink){
+  const rgb=p.accent.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255*level/100);
+  $('#inkColour').setAttribute('values',[
+   rgb[0],0,0,0,0, 0,rgb[1],0,0,0, 0,0,rgb[2],0,0, 0,0,0,1,0
+  ].join(' '));
+ }
+ document.documentElement.toggleAttribute('data-ink',ink);
+ if($('#inkToggle')){
+  $('#inkOptions').hidden=!p.level;
+  $('#inkToggle').checked=ink;
+  $('#lightLabel').textContent=ink?'Line brightness':'Chart brightness';
+ }
  const tint=p.level||p.mapFilter==='none'?'':'grayscale(1) sepia(1) saturate('+p.sat+') hue-rotate('+p.hue+') ';
  document.documentElement.style.setProperty('--map-filter',tint+'brightness('+level+'%)');
  if($('#chartLight')){
@@ -262,9 +298,13 @@ function themeRows(night){
  return Object.entries(palettes).filter(([,p])=>!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Plotter setup',`
+function settings(){showPanel('Plotter setup · 9.5.5',`
 <section id="lighting">
- <label for="chartLight">Chart brightness</label><output id="lightValue" for="chartLight"></output>
+ <div id="inkOptions">
+  <label><input id="inkToggle" type="checkbox">Black chart · theme colours</label>
+  <small>Applies to all four dark themes. Lines, labels and symbols share one colour. Switch off to check original chart colours.</small>
+ </div>
+ <label id="lightLabel" for="chartLight">Chart brightness</label><output id="lightValue" for="chartLight"></output>
  <input type="range" min="20" max="100" step="1" id="chartLight">
  <small>Saved separately for each colour theme on this device.</small>
  <button id="resetLight">Reset brightness</button>
@@ -287,6 +327,7 @@ ${themeRows(true)}
   localStorage.setItem('wcp_palette',store.palette);
   applyPalette();selectTheme();
  });
+ $('#inkToggle').onchange=e=>{localStorage.setItem('wcp_dark_chart',e.target.checked?'on':'off');lightChart()};
  $('#chartLight').oninput=e=>{localStorage.setItem(brightnessKey(),e.target.value);lightChart()};
  $('#resetLight').onclick=()=>{localStorage.removeItem(brightnessKey());lightChart()};
  $('#importChart').onclick=()=>$('#file').click();$('#exportMarks').onclick=exportMarks;$('#clearMarks').onclick=()=>{if(confirm('Delete all saved waypoints?')){store.marks=[];save();renderMapMarkers();toast('All waypoints deleted from chart and list');settings()}}}

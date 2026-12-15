@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#071a2b"><meta name="description" content="Offline marine chartplotter with MBTiles and fishing waypoints">
 <link rel="manifest" href="./manifest.webmanifest?cape-nav=979">
-<title>Cape Nav 10.6.0</title>
+<title>Cape Nav 10.6.1</title>
 <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cape Nav">
@@ -710,7 +710,7 @@ html[data-boat=Arrow] .boatMoving .arrow,html[data-boat=Hull] .boatMoving .hull,
  </defs>
 </svg>
 <div id="app">
- <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.6.0</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button><button type="button" id="dayNight" aria-label="Switch to day theme"><span class="sun"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></span><span class="moon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></span><b>Day</b></button></header>
+ <header class="top"><div id="planHeader"><div><strong id="planCount"></strong><small>Tap to add · Drag to move · Tap a point to edit</small></div><button id="rFit">Fit</button></div><div id="pickHeader"><b>Choose ocean area</b>Drag the box to move · Drag a corner to resize</div><div class="brand"><svg width="35" height="35" viewBox="0 0 40 40"><path fill="currentColor" d="M20 1L37 34L20 26L3 34Z"/><path d="M20 9V26L7 31Z" fill="#15314a"/><path d="M4 38L20 31L36 38" fill="none" stroke="currentColor" stroke-width="3"/></svg><div>Cape Nav<small>v10.6.1</small></div></div><div class="status"><div class="sat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7"><path d="M3 18v-2M8 18v-6M13 18V8M18 18V4"/></svg><span id="gpsstatus"><i class="dot"></i>GPS WAITING</span><span id="fixTop"></span></div><span id="chartstatus">NO CHART</span><span id="clock">--:--</span></div><button id="dimButton" type="button" aria-controls="dimPanel" aria-expanded="false" aria-label="Chart brightness and contrast"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button><button type="button" id="dayNight" aria-label="Switch to day theme"><span class="sun"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></svg></span><span class="moon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></span><b>Day</b></button></header>
  <main id="mapwrap">
  <section id="dimPanel" hidden aria-label="Chart lighting">
  <div><strong>Chart lighting</strong><button id="dimClose" aria-label="Close lighting">✕</button></div>
@@ -1092,7 +1092,7 @@ function themeRows(night){
  return Object.entries(palettes).filter(([n,p])=>n!=='Original'&&!!p.level===night).map(([n,p])=>
   `<button type="button" class="palette" data-palette="${n}"><span class="theme-swatch" style="background:linear-gradient(135deg,${p.top} 34%,${p.panel2} 34% 67%,${p.accent} 67%)"></span><span class="theme-copy"><b>${n}</b><small>${p.description||'Classic palette'}</small></span></button>`).join('');
 }
-function settings(){showPanel('Setup · 10.6.0',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
+function settings(){showPanel('Setup · 10.6.1',`<div class="sectionLabel">GPS & heading</div><div class="tile wide"><strong>${escapeHtml($('#gpsstatus').textContent)}</strong><small>${escapeHtml($('#coords').textContent)} · ${escapeHtml($('#gpsAccuracy').textContent)}</small></div><div class="grid"><button class="tile" id="gpsCentre">My GPS</button><button class="tile" id="gpsDetails">Compass settings</button></div>
 <button class="tile wide navrow" id="toolsFullscreen"></button>
 <div class="tile wide" style="margin-bottom:10px">
  <strong>⚙ Units</strong>
@@ -2596,8 +2596,21 @@ const ocean=(()=>{
  const badge=$('#oceanBadge'),canvas=document.createElement('canvas');
  const pane=map.createPane('oceanPane');
  pane.style.zIndex='320';pane.style.pointerEvents='none';
- const dots=document.createElement('div');dots.className='leaflet-zoom-hide';
- pane.append(canvas,dots);canvas.style.position='absolute';canvas.className='leaflet-zoom-hide';
+ // Children use Leaflet layer coordinates at the last full render. Apply
+ // the same origin and scale change as the chart's tile levels during zoom.
+ pane.style.transformOrigin='0 0';
+ pane.classList.add('leaflet-zoom-animated');
+ let renderOrigin=null,renderZoom;
+ function syncOceanZoom(e){
+  if(!renderOrigin)return;
+  const target=e.type==='zoomanim',zoom=target?e.zoom:map.getZoom();
+  const origin=target?map._getNewPixelOrigin(e.center,zoom):map.getPixelOrigin();
+  const scale=map.getZoomScale(zoom,renderZoom);
+  L.DomUtil.setTransform(pane,renderOrigin.multiplyBy(scale).subtract(origin).round(),scale);
+ }
+ map.on('zoom zoomanim',syncOceanZoom);
+ const dots=document.createElement('div');
+ pane.append(canvas,dots);canvas.style.position='absolute';
  const fmt=t=>new Date(t*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
  const current=()=>data?.time?.length?Math.max(0,Math.floor((now()-data.time[0])/hour)):0;
  const expired=()=>!hourly()&&!hasMur();
@@ -2884,7 +2897,7 @@ const ocean=(()=>{
   return [mag,mag<.001?null:(Math.atan2(u,-v)*180/Math.PI+360)%360];
  }
  const stream=document.createElement('canvas');
- stream.className='leaflet-zoom-hide';stream.style.position='absolute';pane.insertBefore(stream,canvas);
+ stream.style.position='absolute';pane.insertBefore(stream,canvas);
  let animation=0;
  const palette=[[107,156,255],[48,203,255],[27,239,193],[255,216,88],[255,119,74]];
  function ink(t,low,span){
@@ -3036,6 +3049,8 @@ const ocean=(()=>{
  quick.onclick=toggleOcean;
  let lastHourly,lastSatellite;
  function draw(){
+  renderOrigin=null;
+  L.DomUtil.setTransform(pane,L.point(0,0),1);
   lastHourly=hourly();lastSatellite=hasMur();
   visibilityControls();
   if(popup){map.closePopup(popup);popup=null}
@@ -3054,6 +3069,7 @@ const ocean=(()=>{
    (map.hasLayer(fallback)?'<div>© OpenStreetMap contributors</div>':''):'Outside saved area · Ocean';
   if(!visible)return;
   const {x:w,y:h}=map.getSize();if(!w||!h)return;
+  renderOrigin=map.getPixelOrigin().clone();renderZoom=map.getZoom();
   L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));
   const ratio=Math.min(2,devicePixelRatio||1);
   canvas.width=w*ratio;canvas.height=h*ratio;canvas.style.width=w+'px';canvas.style.height=h+'px';
@@ -4465,8 +4481,8 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>{
  const check=()=>sw.controller?.postMessage('cape-nav-version');
  sw.addEventListener('message',e=>{
   if(e.source!==sw.controller||e.data?.type!=='cape-nav-version')return;
-  if(e.data.version!=='10.6.0')toast('Cape Nav update ready. Reopen when convenient.');
-  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.6.0 ready offline');
+  if(e.data.version!=='10.6.1')toast('Cape Nav update ready. Reopen when convenient.');
+  else if(location.search.includes('cape-nav=979'))toast('Cape Nav 10.6.1 ready offline');
  });
  sw.addEventListener('controllerchange',check);
  const register=()=>sw.register('./sw.js?cape-nav=1050',{updateViaCache:'none'}).then(check).catch(()=>{});
